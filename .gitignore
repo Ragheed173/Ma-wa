@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data
+data/raw/
+data/cleaned/
+
+# Archives
+*.zip
+
+# Environment
+.env
+.env.local
+
+# Node.js
+node_modules/
+dist/
+
+# Spark
+checkpoints/
+spark-warehouse/
+target/
+
+# IDE
+.vscode/
+.idea/
