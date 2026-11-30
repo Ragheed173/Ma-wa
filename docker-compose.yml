@@ -1,0 +1,116 @@
+
+name: maawa
+
+services:
+
+  # Apache Kafka Broker
+  kafka:
+    image: apache/kafka:3.9.1
+    hostname: kafka
+
+    ports:
+      - "127.0.0.1:9092:9092"
+
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:9092
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx768m"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+    restart: unless-stopped
+
+  # Apache Spark Master
+  spark-master:
+    image: apache/spark:3.5.10-scala2.12-java17-ubuntu
+    hostname: spark-master
+
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.master.Master
+      - --host
+      - spark-master
+      - --port
+      - "7077"
+      - --webui-port
+      - "8080"
+
+    ports:
+      - "127.0.0.1:18080:8080"
+
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+
+    volumes:
+      - ./data/cleaned:/data/cleaned:ro
+      - ./runtime:/runtime
+
+    restart: unless-stopped
+
+  # Apache Spark Worker
+  spark-worker:
+    image: apache/spark:3.5.10-scala2.12-java17-ubuntu
+    hostname: spark-worker
+
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - --host
+      - spark-worker
+      - --cores
+      - "2"
+      - --memory
+      - 2g
+      - --webui-port
+      - "8081"
+      - spark://spark-master:7077
+
+    depends_on:
+      - spark-master
+
+    ports:
+      - "127.0.0.1:18081:8081"
+
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+
+    volumes:
+      - ./data/cleaned:/data/cleaned:ro
+      - ./runtime:/runtime
+
+    restart: unless-stopped
+
+volumes:
+  kafka-data:

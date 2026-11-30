@@ -26,3 +26,11 @@ target/
 # IDE
 .vscode/
 .idea/
+
+# Spark runtime
+runtime/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
