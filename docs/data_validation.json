@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "total_records": 4469,
+  "datasets": {
+    "demolitions_clean": {
+      "records": 1117,
+      "columns": 11,
+      "unique_ids": 1117,
+      "null_counts": {
+        "gps_coordinates": 1109,
+        "description": 4
+      },
+      "csv_jsonl_match": true,
+      "metrics": {
+        "structures_count": 3588,
+        "displaced_count": 6384,
+        "men_displaced": 1844,
+        "women_displaced": 1788,
+        "children_displaced": 2752
+      }
+    },
+    "protection_clean": {
+      "records": 2781,
+      "columns": 10,
+      "unique_ids": 2781,
+      "null_counts": {
+        "camp_name": 16,
+        "event_context": 11,
+        "destruction_reports": 11
+      },
+      "csv_jsonl_match": true,
+      "metrics": {
+        "regions": {
+          "West Bank": 2659,
+          "East Jerusalem": 122
+        },
+        "target_camps": {
+          "Jenin Camp": 400,
+          "Nur Shams Camp": 340,
+          "Tulkarm Camp": 324
+        }
+      }
+    },
+    "idmc_clean": {
+      "records": 442,
+      "columns": 23,
+      "unique_ids": 442,
+      "null_counts": {},
+      "csv_jsonl_match": true,
+      "metrics": {
+        "roles": {
+          "Triangulation": 334,
+          "Recommended figure": 108
+        },
+        "camp_mentions": 10,
+        "target_camp_mentions": 6
+      }
+    },
+    "ocha_reports_clean": {
+      "records": 129,
+      "columns": 7,
+      "unique_ids": 129,
+      "null_counts": {},
+      "csv_jsonl_match": true,
+      "metrics": {
+        "reports": 9,
+        "blocks_by_report": {
+          "189": 11,
+          "192": 11,
+          "219": 16,
+          "240": 8,
+          "242": 10,
+          "252": 18,
+          "287": 17,
+          "299": 20,
+          "352": 18
+        },
+        "confirmed_matches": null
+      }
+    }
+  }
+}
