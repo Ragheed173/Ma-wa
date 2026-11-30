@@ -16,6 +16,7 @@ Dr. Hamed Abdelhaq
 - Ragheed Kamal (Team Leader)
 - Ibrahim Aqqal
 - Fathi Abdat
+- nada nour
 
 ## Technologies
 - Apache Kafka
