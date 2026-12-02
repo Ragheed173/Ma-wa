@@ -3,7 +3,6 @@ name: maawa
 
 services:
 
-  # Apache Kafka Broker
   kafka:
     image: apache/kafka:3.9.1
     hostname: kafka
@@ -52,7 +51,6 @@ services:
 
     restart: unless-stopped
 
-  # Apache Spark Master
   spark-master:
     image: apache/spark:3.5.10-scala2.12-java17-ubuntu
     hostname: spark-master
@@ -79,7 +77,6 @@ services:
 
     restart: unless-stopped
 
-  # Apache Spark Worker
   spark-worker:
     image: apache/spark:3.5.10-scala2.12-java17-ubuntu
     hostname: spark-worker
@@ -112,5 +109,36 @@ services:
 
     restart: unless-stopped
 
+  mongodb:
+    image: mongo:8.0
+    hostname: mongodb
+
+    ports:
+      - "127.0.0.1:27017:27017"
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_ROOT_USERNAME:?Set MongoDB username}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_ROOT_PASSWORD:?Set MongoDB password}"
+
+    volumes:
+      - mongo-data:/data/db
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+    restart: unless-stopped
+
 volumes:
   kafka-data:
+  mongo-data:

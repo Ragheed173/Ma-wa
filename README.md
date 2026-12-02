@@ -200,3 +200,11 @@ Stop active streaming queries, exit the Scala shell with `:quit`, and run `docke
 ## Contributions and AI assistance
 
 The final contribution statement must document actual work and review responsibilities. AI assistance was used in implementation guidance, code drafting, debugging and documentation drafting; disclose its use in the final report. Team members should independently review and be able to explain the submitted code.
+
+## Part 3 — Probabilistic Algorithms & MongoDB
+
+- [Part 3 Overview](README_PART3.md)
+- [Probabilistic Algorithms](docs/probabilistic_algorithms.md)
+- [MongoDB Storage](docs/mongodb_storage.md)
+- [Part 3 Runbook](docs/part3_runbook.md)
+- [Backend Handoff](docs/backend_handoff.md)
