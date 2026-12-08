@@ -25,7 +25,7 @@ test('daily timeline and UTC date filter',async({page})=>{
 test('coverage pagination and missing values',async({page})=>{
   await page.getByRole('link',{name:'Source coverage',exact:true}).click();
   const panel=page.locator('#context');await expect(panel.locator('.mini-stats strong')).toHaveText(['32','3','55']);await panel.getByText('View regional context (90 rows)',{exact:true}).click();
-  await expect(panel.locator('tbody tr')).toHaveCount(10);await expect(panel.locator('tbody')).toContainText('—');await expect(panel.getByText('Page 1 of 9')).toBeVisible();
+  await expect(panel.locator('.paginated-table tbody tr')).toHaveCount(10);await expect(panel.locator('.paginated-table tbody')).toContainText('—');await expect(panel.getByText('Page 1 of 9')).toBeVisible();
   await panel.getByRole('button',{name:'Next',exact:true}).click();await expect(panel.getByText('Page 2 of 9')).toBeVisible();await panel.getByRole('button',{name:'Previous',exact:true}).click();await expect(panel.getByText('Page 1 of 9')).toBeVisible();
 });
 test('algorithm results and candidate filter',async({page})=>{
@@ -69,4 +69,47 @@ test('research comparison details',async({page})=>{
   await expect(page.locator('#demolition-timeline .timeline-summary')).toBeVisible();
   await page.getByRole('link',{name:'Methodology',exact:true}).click();
   await expect(page.locator('.method-grid article')).toHaveCount(4);
+});
+
+test('geographic explorer uses filtered API totals',async({page})=>{
+  const panel=page.locator('.geo-panel');
+  await expect(panel.getByRole('heading',{name:'Geographic distribution'})).toBeVisible();
+  await expect(panel.locator('.geo-map path')).toHaveCount(11);
+  await panel.getByRole('button',{name:/^Tulkarm:/}).click();
+  await expect(panel.locator('dd')).toHaveText(['1,482','39','288']);
+  await panel.getByLabel('Map measure').selectOption('total_structures');
+  await expect(panel.getByLabel('Map measure')).toHaveValue('total_structures');
+  await page.getByLabel('From month',{exact:true}).fill('1900-01');
+  await page.getByLabel('To month',{exact:true}).fill('1900-12');
+  await page.getByRole('button',{name:'Apply filters',exact:true}).click();
+  await expect(panel.locator('dd')).toHaveText(['—','—','—']);
+  await expect(panel.locator('.geo-map path[fill="url(#maawa-no-data)"]')).toHaveCount(11);
+});
+
+
+test('map zoom, names and filtered share',async({page})=>{
+ const panel=page.locator('.geo-panel');
+ await expect(panel.locator('.geo-map path')).toHaveCount(11);
+ await expect(panel).toHaveAttribute('translate','no');
+ await panel.getByLabel('Governorate',{exact:true}).selectOption('Nablus');
+ await expect(panel.getByLabel('Governorate',{exact:true})).toHaveValue('Nablus');
+ await expect(panel.locator('dd')).toHaveText(['288','69','241']);
+ await expect(panel.locator('.geo-share strong')).toHaveText('4.5%');
+ const initial=await panel.locator('svg.geo-map').getAttribute('viewBox');
+ await panel.getByRole('button',{name:'Zoom in',exact:true}).click();
+ await expect(panel.locator('svg.geo-map')).not.toHaveAttribute('viewBox',initial!);
+ await panel.getByRole('button',{name:'Reset map',exact:true}).click();
+ await expect(panel.locator('svg.geo-map')).toHaveAttribute('viewBox',initial!);
+ await panel.getByLabel('Names',{exact:true}).uncheck();
+ await expect(panel.locator('.geo-labels')).toHaveCount(0);
+});
+test('coverage matrix and CSV export',async({page})=>{
+ await page.getByRole('link',{name:'Source coverage',exact:true}).click();
+ const panel=page.locator('#context');
+ await expect(panel.locator('.coverage-heatmap tbody tr')).toHaveCount(2);
+ await expect(panel.locator('.coverage-heatmap .coverage-cell.both[role="img"]')).toHaveCount(32);
+ const downloadPromise=page.waitForEvent('download');
+ await panel.getByRole('button',{name:'Export coverage CSV'}).click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe('maawa-regional-coverage.csv');
 });
