@@ -1,64 +1,191 @@
-# Ma’wa — Historical Displacement Analytics
+# Ma’wa (مأوى) — Historical Displacement Analytics
 
-Big Data Engineering (10672333), An-Najah National University — Fall 2026  
-Instructor: Dr. Hamed Abdelhaq  
-Team: Ragheed Kamal, Ibrahim Aqqal, Fathi Abdat, Nada Nour
+**Big Data Engineering (10672333) · An-Najah National University · Fall 2026/27**  
+Instructor: Dr. Hamed Abdelhaq
 
-## Objective
+[Live dashboard](https://maawa-research-atlas.onrender.com/) · [API health](https://maawa-research-atlas.onrender.com/api/health) · [API contract](backend/API.md) · [Source provenance](docs/sources.md)
 
-Build a traceable historical data pipeline for studying demolition-related displacement in the West Bank, with a case study of Jenin, Tulkarm and Nur Shams camps. Historical records are replayed at a controlled rate; this is not a live reporting or early-warning service. Source record identifiers are not cross-source incident identities.
+## Overview
+
+Ma’wa is a bilingual historical research platform for studying demolition-related displacement in the West Bank, with a focus on Jenin, Tulkarm and Nur Shams camps. It integrates heterogeneous historical sources, replays them through Apache Kafka, processes them with Apache Spark, evaluates probabilistic algorithms against exact baselines, and exposes analytical results through MongoDB, an Express REST API and a React dashboard.
+
+The hosted application serves a frozen historical snapshot. Kafka and Spark run locally; the public dashboard is **not a live incident reporting, prediction or early-warning service**. Candidate text matches are not verified cross-source incident links.
+
+## Team
+
+| Member | Role / workstream |
+|---|---|
+| Ragheed Kamal | Team leader; Kafka and Spark processing |
+| Ibrahim Aqqal | Data acquisition, cleaning and validation |
+| Fathi Abdat | Probabilistic algorithms and MongoDB |
+| Nada Nour | Backend API and dashboard |
+
+The workstreams describe the team's initial part ownership; members also contributed to integration and review. The final report should document actual individual contributions and AI assistance.
 
 ## Project status
 
-- Part 1: data acquisition, cleaning and frozen-baseline validation implemented.
-- Part 2: Kafka ingestion, Spark batch and stateful streaming, Parquet outputs, monthly analytics and local validation implemented.
-- Part 3: probabilistic algorithms, exact-versus-approximate evaluation and MongoDB integration pending.
-- Part 4: backend and dashboard pending.
-
-The current Parquet and console sinks are development sinks, not the final MongoDB integration required by the course.
+| Stage | Implementation |
+|---|---|
+| Part 1 — Data engineering | Implemented; frozen baseline validated |
+| Part 2 — Kafka and Spark | Implemented; batch, streaming and local benchmarks validated |
+| Part 3 — Probabilistic algorithms and MongoDB | Implemented; exact baselines, tuning, persistence and acceptance checks completed |
+| Part 4 — REST API and dashboard | Implemented; bilingual dashboard, geographic explorer and automated tests |
+| Cloud deployment | Render + MongoDB Atlas; public HTTPS regression tests passed on 2026-12-08 |
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-  A[Historical sources] --> B[Python cleaning / JSONL]
-  B --> C[Kafka producer]
-  C --> D[Kafka topics]
-  D --> E[Spark SQL batch]
-  D --> F[Stateful Structured Streaming]
-  F --> G[Parquet window updates]
-  G --> H[Monthly Spark SQL analytics]
-  H -. pending .-> I[MongoDB]
-  B -. pending .-> J[Probabilistic algorithms]
-  J -. pending .-> I
-  I -. pending .-> K[Backend and dashboard]
+flowchart TD
+  subgraph Local[Local data engineering and processing]
+    A[Historical source files and reports] --> B[Python preprocessing and validation]
+    B --> C[Kafka producer / historical replay]
+    C --> D[Four Kafka topics]
+    D --> E[Spark SQL batch]
+    D --> F[Structured Streaming]
+    F --> G[Parquet daily window updates]
+    G --> H[Monthly Spark SQL analytics]
+    B --> J[MinHash LSH / CMS / HLL]
+    E --> Q[Source-specific batch validation]
+    F --> I[(Local MongoDB)]
+    H --> I
+    J --> I
+  end
+  subgraph Cloud[Hosted historical research platform]
+    M[(MongoDB Atlas)] --> K[Express read-only REST API]
+    K --> L[React bilingual dashboard]
+  end
+  I -->|Verified historical snapshot export / restore| M
 ```
 
-## Requirements
+The regional join provides contextual comparisons by month and governorate, not incident identity. Daily streaming outputs use independent checkpoints; the monthly and algorithm snapshots do not automatically refresh when new daily records arrive.
 
-- Python 3.14 (the tested local environment used 3.14.6), pip and Bash.
-- Docker Engine with Compose v2 (or Docker Desktop); sufficient memory for Kafka and Spark. The tested worker was configured with two cores and 2 GiB worker memory.
-- Network access for container images, Python dependencies and the Spark Kafka connector on first use.
-- Source data obtained with appropriate usage permissions (see `docs/sources.md`).
+## Technology stack
 
-Tested components: Kafka 3.9.1, Spark 3.5.10, Scala 2.12.18, Java 17 (in Spark containers), kafka-python 3.0.13. The demonstrated environment was Windows Git Bash. Linux/macOS commands are provided as intended equivalents, but have not been independently tested. Image platform availability and bind-mount permissions may require adjustment on other machines.
+| Layer | Technologies |
+|---|---|
+| Data preparation | Python 3.14, CSV, JSONL |
+| Ingestion | Apache Kafka 3.9.1, KRaft, kafka-python 3.0.13 |
+| Processing | Apache Spark 3.5.10, Scala 2.12.18, Java 17, Spark SQL, Structured Streaming |
+| Probabilistic methods | Spark ML MinHash LSH, Count-Min Sketch, Spark SQL DataSketches HLL |
+| Storage | Parquet, MongoDB 8.0, MongoDB Spark Connector 10.7.0 |
+| Backend | Node.js 24, TypeScript, Express, MongoDB native driver, Zod, Helmet, CORS |
+| Frontend | React, Vite, TypeScript, TanStack Query, SVG charts and geographic maps |
+| Infrastructure | Docker Compose locally; Render and MongoDB Atlas for the hosted snapshot |
+| Testing | TypeScript checks, HTTP regression tests, Playwright Chromium tests |
 
-## 1. Prepare the data
+## Historical data and provenance
 
-Place the files in `data/raw/` using these exact names. Check usage/redistribution permissions before sharing data. See `docs/sources.md`.
+| Cleaned dataset | Rows | Source and analytical purpose |
+|---|---:|---|
+| `demolitions_clean` | 1,117 | OCHA demolition measures via Save Al Makhrour |
+| `protection_clean` | 2,781 | Insecurity Insight Protection in Danger; regional and camp context |
+| `idmc_clean` | 442 | IDMC displacement estimates and source roles; separate contextual evidence |
+| `ocha_reports_clean` | 129 | Candidate text paragraphs from nine OCHA Humanitarian Situation Updates |
+| **Total** | **4,469** | Mixed source-record grains, not unique incidents |
+
+See [sources](docs/sources.md), [data dictionary](docs/data_dictionary.md), [data quality report](docs/data_quality_report.md) and [frozen validation results](docs/data_validation.json). Geographic boundaries are documented in [geographic intelligence](docs/geographic_intelligence.md).
+
+Raw and cleaned source files are excluded from Git. Obtain the permitted frozen inputs before reproduction. Source redistribution and public-display rights must be checked independently; the repository does not establish permission to redistribute third-party data. A permitted input sample or reproducible acquisition workflow for the manually acquired inputs remains a submission requirement to verify.
+
+## Key historical findings
+
+| Measure | Frozen result |
+|---|---:|
+| Demolition source records | 1,117 |
+| Recorded structures affected | 3,588 |
+| Recorded displaced count | 6,384 |
+| Target-camp protection records | 1,064 |
+| Jenin Camp protection records | 400 |
+| Nur Shams Camp protection records | 340 |
+| Tulkarm Camp protection records | 324 |
+| Destruction-report indicators | 4 |
+| Damage-report indicators | 403 |
+
+These are source-specific historical measures. Protection indicators are not counts of buildings or displaced persons. IDMC estimates are not added to demolition displacement totals. Missing coverage is not zero; daily and monthly aggregates must not be summed together. Source record IDs do not identify the same incident across datasets.
+
+## Kafka and Spark
+
+| Topic | Acknowledged records |
+|---|---:|
+| `maawa.demolitions` | 1,117 |
+| `maawa.protection` | 2,781 |
+| `maawa.displacement` | 442 |
+| `maawa.reports` | 129 |
+
+Historical replay covered 2020-12-31 through 2026-10-26 across the four sources. The original full run acknowledged 4,469 messages in 21.26 seconds (210.20 messages/s at 100 historical days/s). This is paced replay throughput, not peak Kafka capacity. Each main topic has three partitions and replication factor one.
+
+Structured Streaming uses UTC event time, one-day windows, a 30-day watermark, update mode, `foreachBatch` and persistent checkpoints. `AvailableNow` processes the existing Kafka backlog; a separate isolated demonstration uses ongoing micro-batches. Parquet updates are selected by latest batch per business key, rather than summed across batch versions. The MongoDB sink uses replacement/upsert semantics. Historical and isolated restart/late-event tests were validated locally.
+
+| Analytical output | Rows |
+|---|---:|
+| Daily demolition windows | 863 |
+| Daily target-camp protection windows | 740 |
+| Monthly demolition rows | 230 |
+| Monthly protection rows | 116 |
+| Monthly regional context rows | 90 |
+
+The best measured local batch configuration was two executor cores and eight shuffle partitions: median 1.229 s, 908.86 records/s over 1,117 demolition records. This is a small single-host benchmark, not a multi-node scalability or streaming-optimality claim.
+
+Further reading: [processing pipeline](docs/processing_pipeline.md), [streaming validation](docs/streaming_validation.md), [performance benchmark](docs/performance_benchmark.md).
+
+## Probabilistic algorithms
+
+All three methods were evaluated against exact calculations. Inputs are 1,113 nonempty demolition descriptions and 129 report paragraphs; tokenization uses lowercase Unicode words and within-document deduplication.
+
+| Algorithm | Selected parameters | Historical evaluation |
+|---|---|---|
+| MinHash LSH | 16 hash tables, seed 42, Jaccard ≥ 0.30 | 143,577 possible pairs; 13 exact-threshold matches, all 13 retrieved; precision/recall/F1 = 1 relative to the exact threshold |
+| Count-Min Sketch | ε = 0.0015, confidence 0.99, seed 42, width 1,334, depth 7 | 112,665 entries, 4,496 distinct tokens; MAE 3.166; max error 56; domain-term MRE 1.73%; serialized 74,780 B |
+| HyperLogLog | lgK = 14 | Combined distinct-token estimate 4,981 vs exact 4,981; demolition estimate 4,512 vs 4,496; report estimate 1,930 vs 1,926 |
+
+MinHash reduced collision candidates by 18% at the selected historical configuration. All 13 returned candidates remain unverified; exact-threshold agreement is not real-world linkage accuracy. CMS overestimation is substantial for some rare terms (all-term mean relative error 156.28%). HLL counts unique tokens, not people or incidents; zero observed combined error does not imply exactness in general. Its 16,424-byte combined sketch is 3.24 times smaller than the modeled exact payload (53,168 bytes). These memory comparisons are serialized/sketch payload estimates, not total heap measurements. Synthetic comparisons include cases where MinHash was slower than exact matching.
+
+See [algorithm methodology, tuning, exact baselines and scalability](docs/probabilistic_algorithms.md).
+
+## MongoDB and REST API
+
+The verified historical snapshot contains **16 collections and 6,579 documents**. Documents represent mixed analytical grains, not additional source events. Collections use business-key validation and unique indexes; selected query paths have secondary indexes. Spark uses a read/write account and the API uses a dedicated read-only account. The Atlas restore transferred all 6,579 documents with zero failures and restored indexes.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | API and database readiness |
+| `GET /api/overview` | Historical source-specific summary |
+| `GET /api/governorates` | Governorate comparisons |
+| `GET /api/camps` | Target-camp comparisons |
+| `GET /api/demolitions/monthly` | Monthly demolition analytics |
+| `GET /api/demolitions/daily` | Daily demolition analytics |
+| `GET /api/protection/monthly` | Monthly protection analytics |
+| `GET /api/protection/daily` | Daily protection analytics |
+| `GET /api/context` | Regional source coverage |
+| `GET /api/algorithms/minhash` | Text candidates and evaluation |
+| `GET /api/algorithms/cms` | Domain token frequencies and evaluation |
+| `GET /api/algorithms/hll` | Distinct-token estimates and evaluation |
+
+Filters are validated, pagination is bounded, and missing source values remain null. See [API contract](backend/API.md), [MongoDB schema and acceptance](docs/mongodb_storage.md), and [backend handoff](docs/backend_handoff.md).
+
+## Dashboard
+
+The hosted dashboard supports English and Arabic with native RTL layout, responsive design, light/dark theme and persistent navigation preferences. Views include historical overview, governorate and camp comparisons, daily/monthly timelines, source-coverage matrix with CSV export, interactive geographic explorer, algorithm evaluation, methodology, pipeline architecture and source catalog.
+
+The geographic explorer presents governorate-level filtered measures using documented boundary geometry. It does not imply verified incident-level locations. Most demolition GPS coordinates are missing in the frozen source.
+
+## Reproduce locally
+
+The commands below were used in Windows Git Bash. The complete fresh-clone pipeline on another machine remains to be verified. Linux/macOS equivalents may require path or container-platform adjustments. Do not delete existing volumes or checkpoints to repeat verification.
+
+### 1. Prepare the frozen source data
+
+Install Python 3.14, Node.js 24+, npm, Docker with Compose, and Git. Clone the repository, then place permitted inputs in `data/raw/`:
 
 - `demolition-data.xlsx`
 - `protection-data.xlsx`
 - `idmc-events.csv`
-- `ocha_reports/ocha_NUMBER.html` (optional cached official pages; collector fetches missing pages)
-
-Run from the repository root:
+- `ocha_reports/ocha_NUMBER.html` (optional cached official pages; missing pages are fetched)
 
 ```bash
 python -m venv .venv
-# Windows Git Bash:
-source .venv/Scripts/activate
-# macOS/Linux: use source .venv/bin/activate instead
+source .venv/Scripts/activate  # Windows Git Bash
+# Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
 python preprocessing/clean_demolitions.py
 python preprocessing/clean_protection.py
@@ -67,55 +194,31 @@ python preprocessing/collect_ocha_reports.py
 python preprocessing/validate_data.py
 ```
 
-Use `python3` to create the environment if `python` is unavailable on macOS/Linux. The report collector reuses cached HTML by default; `--refresh` downloads again. The validator checks the frozen 4,469-row baseline. Upstream changes require a reviewed new baseline, not silently changing expected counts.
+Expect 4,469 records. The report collector reuses cached pages by default. Refreshed upstream inputs can differ from the baseline; review new baselines explicitly.
 
-| Cleaned file stem (CSV and JSONL) | Rows | Purpose |
-|---|---:|---|
-| `demolitions_clean` | 1117 | Recorded demolition and displacement measures |
-| `protection_clean` | 2781 | West Bank and East Jerusalem protection context |
-| `idmc_clean` | 442 | Separate displacement estimates and source roles |
-| `ocha_reports_clean` | 129 | Unlabelled text candidates from nine reports |
+### 2. Start infrastructure and replay
 
-Raw and cleaned data are excluded from Git. A permitted sample or reproducible download script for the remaining manually acquired inputs must still be provided before final submission; source links alone do not fulfill that requirement.
-
-## 2. Start Kafka and Spark
+Create root `.env` from `.env.example` with secure local passwords before starting a fresh MongoDB volume. On an existing initialized volume, retain its original credentials.
 
 ```bash
 mkdir -p runtime
 docker compose config -q
 docker compose up -d
 docker compose ps
-```
-
-Wait for Kafka to report `healthy` and confirm that a worker is registered at http://localhost:18080. The host producer connects to `127.0.0.1:9092`; container applications use `kafka:29092`.
-
-```bash
 bash kafka/create_topics.sh
-```
-
-The four main topics each have three partitions and replication factor one. This single-broker setup is not fault tolerant.
-
-## 3. Replay historical data once
-
-```bash
 python kafka/producer.py --days-per-second 100
 ```
 
-On a fresh broker, the expected acknowledged count is 4,469. The replay guard rejects topics with nonzero end offsets, so a second run is intentionally blocked. The guard is not a distributed lock or a recovery mechanism for a partial ingestion. Use one producer at a time. Do not delete Kafka history or checkpoints to bypass the guard.
+Wait for Kafka to be healthy and the Spark worker to register at `http://localhost:18080` before processing. Replay only against empty main topics: the producer's nonzero-offset guard intentionally blocks a second run. The guard is not a distributed lock or partial-ingestion recovery mechanism.
 
-## 4. Run Spark jobs
+### 3. Spark processing and MongoDB initialization
 
-Copy the scripts into the Spark master container (repeat after editing a script or recreating the container):
+Follow the [Part 3 runbook](docs/part3_runbook.md) for database initialization, read-only and read/write users, Spark connector dependencies, and secure credential handling. For a fresh run, use the Kafka connector and two cores/eight shuffle partitions consistently.
 
 ```bash
 for script in spark/*.scala; do
   docker compose cp "$script" "spark-master:/tmp/$(basename "$script")"
 done
-```
-
-Start the Scala shell. The `MSYS_NO_PATHCONV` environment variable prevents path conversion on Windows Git Bash; it is harmless in the intended POSIX shell equivalents.
-
-```bash
 MSYS_NO_PATHCONV=1 docker compose exec spark-master \
   /opt/spark/bin/spark-shell \
   --master spark://spark-master:7077 \
@@ -124,11 +227,11 @@ MSYS_NO_PATHCONV=1 docker compose exec spark-master \
   --executor-cores 2 --total-executor-cores 2 \
   --conf spark.driver.host=spark-master \
   --conf spark.driver.bindAddress=0.0.0.0 \
-  --conf spark.sql.shuffle.partitions=4 \
+  --conf spark.sql.shuffle.partitions=8 \
   --conf spark.jars.ivy=/tmp/maawa-ivy
 ```
 
-In the Scala shell, execute these in order:
+Run each in the Scala shell and check its output before continuing:
 
 ```scala
 :load /tmp/test_kafka_connection.scala
@@ -138,23 +241,44 @@ In the Scala shell, execute these in order:
 :load /tmp/monthly_analytics.scala
 :load /tmp/validate_outputs.scala
 :load /tmp/test_watermark.scala
+:quit
 ```
 
-The streaming jobs use `AvailableNow` and stop after processing available data. They share the host `runtime/` mount with the worker. Checkpoints and corresponding output directories belong together. Keep the stateful query configuration (including shuffle partition count) compatible across restarts. Do not treat a replay against existing checkpoints as a fresh test.
+Use the separate [Part 3 runbook](docs/part3_runbook.md) to execute all algorithm, parameter-tuning, evaluation, MongoDB snapshot and streaming-sink scripts with the MongoDB connector and appropriate credentials. The expected populated database has 16 collections and 6,579 documents. Do not reload snapshots concurrently with active writers.
 
-Expected frozen-baseline results: 4,469 Kafka messages; 863 daily demolition windows; 740 daily protection windows; 230 monthly demolition rows; 116 monthly protection rows; 90 monthly regional context rows. Monthly output validation reports zero duplicate keys.
+### 4. Run the local application
 
-## 5. Reusable live demo
+With the verified local snapshot and root `.env` configured, open two terminals at the repository root.
 
-Use a fresh run ID for each demonstration; the following is an example ID.
+**Terminal 1 — backend:**
 
-In a host terminal:
+```bash
+unset MONGO_URI
+cd backend
+npm ci
+npm run check:db
+npm run dev
+```
+
+**Terminal 2 — frontend:**
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. The Vite development proxy forwards `/api` to `127.0.0.1:3000`. See [Part 4 runbook](docs/part4_runbook.md) for local preview and troubleshooting.
+
+### 5. Reusable streaming demonstration
+
+Use a new run ID for each demonstration. This isolated demo uses its own topic and checkpoint, and a console sink.
 
 ```bash
 bash kafka/create_demo_topic.sh presentation01
 ```
 
-In the Scala shell (after copying the current script as above):
+In the Spark shell (with current scripts copied):
 
 ```scala
 spark.conf.set("maawa.demo.runId", "presentation01")
@@ -162,13 +286,13 @@ spark.conf.set("maawa.demo.runId", "presentation01")
 demoQuery.isActive
 ```
 
-In a second host terminal, activate the virtual environment and run:
+In another host terminal with the Python environment active:
 
 ```bash
 python kafka/demo_producer.py --run-id presentation01
 ```
 
-After the producer finishes, immediately check in the Scala shell:
+Then in the Scala shell:
 
 ```scala
 demoQuery.processAllAvailable()
@@ -177,34 +301,70 @@ demoQuery.recentProgress.flatMap(_.stateOperators).map(_.numRowsDroppedByWaterma
 demoQuery.stop()
 ```
 
-Expected for this short test: 60 input rows and zero watermark drops. `recentProgress` is a bounded history, not a durable lifetime counter. Reusing the same run ID for the producer is intentionally blocked. Create a new run ID for another full demo. The demo has a separate topic and checkpoint and uses a console sink, not MongoDB.
+Expected short-demo result: 60 input rows and zero watermark drops. Recent progress is a bounded history, not a durable lifetime counter. Do not reuse a run ID for another full replay.
 
-## 6. Performance benchmark
+## Cloud deployment
 
-Run `:load /tmp/performance_benchmark.scala` in a shell configured for two cores, then exit with `:quit` and repeat in a fresh shell with both `--executor-cores 1` and `--total-executor-cores 1`. Each configuration is warmed up and measured three times. Results are written to `runtime/benchmark/cores_1/` and `cores_2/`. See `docs/performance_benchmark.md` for the observed results and limits.
+The committed [Render Blueprint](render.yaml) builds both npm packages from their lockfiles and starts the Express process. The API and compiled frontend share one HTTPS origin. Render runs in Frankfurt on the free plan, with Node.js 24 and `/api/health` as the health-check path.
 
-## 7. Documentation and output contract
+Set `MONGO_URI` securely in the hosting dashboard using the read-only Atlas database user. The backend supports standard `mongodb://` and SRV `mongodb+srv://` URIs. Use TLS and Atlas authentication settings; percent-encode credentials. A standard URI using the Atlas-provided replica-set hosts was used to work around a Windows Node.js SRV DNS failure during local testing. Do not commit the real URI or passwords. Allow only the actual Render outbound CIDRs in Atlas, verify read-only access, and revoke temporary import privileges when no longer needed.
 
-- [Sources](docs/sources.md), [data dictionary](docs/data_dictionary.md), [data quality report](docs/data_quality_report.md), [baseline validation](docs/data_validation.json).
-- [Processing pipeline](docs/processing_pipeline.md).
-- [Streaming validation](docs/streaming_validation.md).
-- [Performance benchmark](docs/performance_benchmark.md).
-- [Handoff contract](docs/handoff_contract.md).
+See [cloud deployment runbook](docs/cloud_deployment.md). The initial deployment failed with `MongoServerSelectionError` before network access was configured. The subsequent deployment connected to Atlas and became live on 2026-12-08. Free-tier cold starts and quotas can delay availability. Confirm source-publication permissions before distributing the dashboard.
 
-Keep source and record ID; report paragraphs use publication dates, not event dates. Match candidates using text and independently checked time/location evidence. Never add IDMC estimates to demolition totals or treat protection indicators as displaced-person or building counts. No confirmed cross-source linkage labels have been established.
+## Verification and acceptance
 
-## Shutdown
+Observed execution results on 2026-12-08:
 
-Stop active streaming queries, exit the Scala shell with `:quit`, and run `docker compose stop`. This preserves Kafka data and host runtime files. Avoid `docker compose down -v` unless deliberately discarding the entire local Kafka history with a separately coordinated reset of dependent outputs/checkpoints.
+| Verification | Result |
+|---|---|
+| Backend TypeScript and build | Passed |
+| Frontend TypeScript and build | Passed |
+| Atlas migration | 6,579 restored, 0 failed |
+| Local unified app connected to Atlas | 19/19 API groups, 17/17 Playwright tests |
+| Hosted API health | `status: ok`, `database: connected` |
+| Hosted API regression | 19/19 groups passed |
+| Hosted Playwright Chromium regression | 17/17 tests passed (39.2 s) |
 
-## Contributions and AI assistance
+These are observed team-run tests, not a continuous CI guarantee. The tests exercise expected historical totals, filters, pagination, null handling, algorithms, API errors, mobile layout, geography, bilingual content and preferences. They do not establish general correctness on arbitrary datasets, exhaustive security or load-test coverage.
 
-The final contribution statement must document actual work and review responsibilities. AI assistance was used in implementation guidance, code drafting, debugging and documentation drafting; disclose its use in the final report. Team members should independently review and be able to explain the submitted code.
+Run the hosted regression suite from Git Bash (install npm dependencies and Chromium first if needed):
 
-## Part 3 — Probabilistic Algorithms & MongoDB
+```bash
+curl -f https://maawa-research-atlas.onrender.com/api/health
+cd backend
+API_BASE_URL=https://maawa-research-atlas.onrender.com node tests/analytics-smoke.mjs
+cd ../frontend
+npx playwright install chromium
+DASHBOARD_URL=https://maawa-research-atlas.onrender.com npx playwright test tests/dashboard.spec.ts
+```
 
-- [Part 3 Overview](README_PART3.md)
-- [Probabilistic Algorithms](docs/probabilistic_algorithms.md)
-- [MongoDB Storage](docs/mongodb_storage.md)
-- [Part 3 Runbook](docs/part3_runbook.md)
-- [Backend Handoff](docs/backend_handoff.md)
+For local testing use the corresponding local API and frontend URLs. Keep URLs free of unrelated tracking query parameters; API validation rejects unexpected parameters.
+
+## Limitations and responsible use
+
+- Source coverage, dates, geography and measures differ. Historical records are not a census of all displaced people; report publication dates are not incident dates.
+- Text similarity does not establish causation or verified cross-source incident identity. No human-labeled linkage gold standard is available.
+- Protection and IDMC measures must remain separate from demolition displacement counts. Missing data must not be interpreted as zero.
+- A single local Kafka broker and Spark worker do not provide high availability or demonstrated multi-node scalability. No general end-to-end exactly-once guarantee is claimed.
+- The online dashboard is a static historical analytical snapshot, not an automated live pipeline. The local streaming sink has been tested on historical and isolated live/late events; monthly and algorithm outputs are not automatically refreshed.
+- Upstream redistribution/publication terms and an independently reproducible frozen input distribution remain to be confirmed. The complete fresh-clone pipeline on another machine is not yet established.
+
+## Repository documentation
+
+| Topic | Documentation |
+|---|---|
+| Data and provenance | [Sources](docs/sources.md), [dictionary](docs/data_dictionary.md), [quality](docs/data_quality_report.md), [validation](docs/data_validation.json) |
+| Kafka and Spark | [Pipeline](docs/processing_pipeline.md), [streaming](docs/streaming_validation.md), [benchmark](docs/performance_benchmark.md) |
+| Algorithms and storage | [Part 3](README_PART3.md), [algorithms](docs/probabilistic_algorithms.md), [MongoDB](docs/mongodb_storage.md), [runbook](docs/part3_runbook.md) |
+| Application | [Part 4](README_PART4.md), [API](backend/API.md), [local runbook](docs/part4_runbook.md), [advanced analytics](frontend/ADVANCED_ANALYTICS.md) |
+| Geographic and cloud | [Geographic intelligence](docs/geographic_intelligence.md), [cloud deployment](docs/cloud_deployment.md) |
+
+Some part-specific documents preserve earlier stage acceptance results and pending items as historical records; this root README summarizes the integrated status as of 2026-12-08.
+
+## Shutdown and security
+
+Stop active queries and application servers, exit the Scala shell with `:quit`, then run `docker compose stop`. Preserve Kafka and MongoDB volumes, checkpoints and runtime outputs. Do not use `docker compose down -v` to troubleshoot. Keep real credentials, raw data, archives and runtime outputs out of Git.
+
+## Academic integrity and acknowledgments
+
+Developed for the Big Data Engineering course at An-Najah National University. Source ownership and attribution remain with the respective data providers. AI assistance was used for implementation guidance, code drafting, debugging and documentation; the final course report should disclose the tools used and actual contributions. Team members are responsible for reviewing and understanding the submitted implementation and its limitations.
