@@ -309,3 +309,40 @@ thead th { font-size: 12px; }
 .geo-share{display:grid;gap:7px;padding:14px 0 20px;border-top:1px solid var(--line)}.geo-share span,.geo-share small{font-size:12px;color:var(--muted)}.geo-share strong{font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
 .coverage-heatmap{margin:24px 0}.coverage-heatmap h3{font-size:15px;margin:0}.coverage-heatmap table{width:max-content;min-width:100%;table-layout:auto}.coverage-heatmap th,.coverage-heatmap td{padding:5px;white-space:nowrap;text-align:center}.coverage-heatmap th:first-child{position:sticky;left:0;background:#faf9f5;text-align:left;z-index:1}.coverage-heatmap thead th{font-size:10px}.coverage-cell{display:block;width:100%;min-width:45px;height:25px;border:1px solid transparent}.coverage-cell.both{background:var(--green)}.coverage-cell.demolition{background:var(--olive)}.coverage-cell.protection{background:var(--earth)}.coverage-cell.missing{background:repeating-linear-gradient(135deg,#eeeae3 0 4px,#c9c5ba 4px 5px)}.heatmap-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12px;color:var(--muted)}.heatmap-legend span{display:flex;align-items:center;gap:6px}.heatmap-legend i{width:14px;min-width:14px;height:14px}.export-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}.export-row span{font-size:12px;color:var(--muted)}
 @media(max-width:760px){.geo-map{height:390px}.geo-toolbar{gap:6px}.geo-toolbar button{padding:6px 9px}.geo-scale{justify-content:flex-start}.coverage-heatmap .table-wrap{max-width:100%}}
+
+/* V5.0: native locale switch and RTL for the translated workspace. */
+.workspace-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.language-toggle{min-width:76px}
+.shell[dir="rtl"]{font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+.shell[dir="rtl"] .hero h1,.shell[dir="rtl"] .geo-inspector h3,.shell[dir="rtl"] .method-grid h3{font-family:"Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:0;font-weight:600}
+.shell[dir="rtl"] .eyebrow,.shell[dir="rtl"] .nav-label{letter-spacing:0}
+.shell[dir="rtl"] .sidebar{border-right:0;border-left:1px solid var(--line)}
+.shell[dir="rtl"] .sidebar nav a[aria-current="location"]{box-shadow:inset -3px 0 var(--green)}
+.shell[dir="rtl"] .brand b span{margin-left:0;margin-right:4px}
+.shell[dir="rtl"] .filter .range-label{margin-left:0;margin-right:auto}
+.shell[dir="rtl"] .metrics .metric + .metric{border-left:0;border-right:1px solid var(--line)}
+.shell[dir="rtl"] .sections table,.shell[dir="rtl"] .research-detail table{text-align:right}
+.shell[dir="rtl"] .sections td,.shell[dir="rtl"] .research-detail td,.shell[dir="rtl"] .sections thead th:not(:first-child),.shell[dir="rtl"] .research-detail thead th:not(:first-child){text-align:left}
+.shell[dir="rtl"] .bar-row strong{text-align:left}
+.shell[dir="rtl"] .geo-inspector{border-left:0;border-right:1px solid var(--line);padding-left:0;padding-right:24px}
+.geo-map{direction:ltr}
+.shell[dir="rtl"] .geo-labels text{font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:isolate}
+.shell[dir="rtl"] .geo-toolbar>div,.shell[dir="rtl"] .geo-scale{direction:ltr}
+.shell[dir="rtl"] .metric strong,.shell[dir="rtl"] .geo-inspector dd,.shell[dir="rtl"] .geo-share strong{direction:ltr;text-align:right}
+.shell[dir="rtl"] input[type="month"],.shell[dir="rtl"] input[type="date"]{direction:ltr}
+@media(max-width:900px){.shell[dir="rtl"] .geo-inspector{border-right:0;padding-right:0}}
+@media(max-width:760px){.shell[dir="rtl"] .sidebar{border-left:0}.shell[dir="rtl"] .nav-group + .nav-group{border-left:0;border-right:1px solid var(--line);padding:0 10px 0 0}.shell[dir="rtl"] .metrics .metric + .metric{border-right:0}.shell[dir="rtl"] .filter .range-label{margin-right:0}.workspace-actions{gap:5px;max-width:60%}}
+
+/* V5.1 — RTL analytical panels, without reversing the time axis or raw values. */
+.shell[dir="rtl"] .advanced-panel table{text-align:right}
+.shell[dir="rtl"] .advanced-panel td,.shell[dir="rtl"] .advanced-panel thead th{text-align:left}
+.shell[dir="rtl"] .advanced-panel thead th:first-child{text-align:right}
+.shell[dir="rtl"] .coverage-heatmap th,.shell[dir="rtl"] .coverage-heatmap td{text-align:center}
+.shell[dir="rtl"] .coverage-heatmap th:first-child{left:auto;right:0;text-align:right}
+.shell[dir="rtl"] .timeline-summary>div{border-right:0;border-left:1px solid var(--line)}
+.shell[dir="rtl"] .timeline-summary>div:last-child{border-left:0}
+.shell[dir="rtl"] .timeline-chart svg{direction:ltr}
+.shell[dir="rtl"] .compare-track span{text-align:left;direction:ltr}
+.shell[dir="rtl"] .advanced-panel .mini-stats strong,.shell[dir="rtl"] .timeline-summary strong{direction:ltr;text-align:right}
+.shell[dir="rtl"] .advanced-panel .detail-controls select{max-width:100%}
+@media(max-width:760px){.shell[dir="rtl"] .timeline-summary>div{border-left:0}}
