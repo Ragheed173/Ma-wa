@@ -1,10 +1,11 @@
 import { useLocale, LocaleProvider } from './locale';
 import Geography from './Geography';
+import {Pipeline, Sources} from './Research';
 import Advanced from './Advanced';
 import { useState, useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { getAnalytics, formatCount, type Count, type MonthRange, type Overview, type Governorate, type Camp } from './api';
-const sections = [ ['overview','Overview'], ['governorates','Governorates'], ['camps','Camp protection'], ['demolition-timeline','Demolition timeline'], ['protection-timeline','Protection timeline'], ['context','Source coverage'], ['minhash','MinHash LSH'], ['cms','Count-Min Sketch'], ['hll','HyperLogLog'], ['methodology','Methodology'] ] as const;
+const sections = [ ['overview','Overview'], ['governorates','Governorates'], ['camps','Camp protection'], ['demolition-timeline','Demolition timeline'], ['protection-timeline','Protection timeline'], ['context','Source coverage'], ['minhash','MinHash LSH'], ['cms','Count-Min Sketch'], ['hll','HyperLogLog'], ['methodology','Methodology'], ['pipeline','Pipeline architecture'], ['sources','Data sources'] ] as const;
 
 const navigation = [
   { title: 'Explore', links: sections.slice(0, 3) },
@@ -23,6 +24,8 @@ const pageDetails: Record<string, {title:string; description:string; category:st
   cms: {title:'Count-Min Sketch', description:'Inspect approximate document frequencies against exact counts.', category:'Algorithm evaluation'},
   hll: {title:'HyperLogLog', description:'Compare estimated and exact distinct token counts, including the merged sketch.', category:'Algorithm evaluation'},
   methodology: {title:'Methodology', description:'Understand the scope, interpretation and limitations of the historical analytics.', category:'Research'},
+  pipeline: {title:'Pipeline architecture',description:'Explore the historical processing stages and their validated outputs.',category:'Research'},
+  sources: {title:'Data sources',description:'Review source provenance, record units and redistribution limitations.',category:'Research'},
 };
 
 function selectedSection(){const id=window.location.hash.slice(1);return sections.some(([key])=>key===id)?id:'overview';}
@@ -58,6 +61,10 @@ function Methodology(){const {t}=useLocale();return <section id="methodology" cl
 export default function App(){return <LocaleProvider><Workspace/></LocaleProvider>;}
 function Workspace() {
   const {lang,setLang,t}=useLocale();
+  const [dark,setDark]=useState(()=>{try{return localStorage.getItem('maawa-theme')==='dark';}catch{return false;}});
+  const [collapsed,setCollapsed]=useState(()=>{try{return localStorage.getItem('maawa-sidebar')==='collapsed';}catch{return false;}});
+  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('maawa-theme',dark?'dark':'light');}catch{/* storage unavailable */}},[dark]);
+  useEffect(()=>{try{localStorage.setItem('maawa-sidebar',collapsed?'collapsed':'expanded');}catch{/* storage unavailable */}},[collapsed]);
   const queryClient = useQueryClient();
   const [active,setActive]=useState(selectedSection);
   const page = pageDetails[active];
@@ -80,10 +87,11 @@ function Workspace() {
   function reset(){setDraft(emptyRange);setRange(emptyRange);setFilterError('');}
   function refresh(){void queryClient.invalidateQueries();}
   return (
-    <div className="shell notranslate" translate="no" lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
+    <div className={`shell notranslate${collapsed?' sidebar-collapsed':''}`} translate="no" lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 20 20 7 34 20v14H6V20Z" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"/><path d="M14 34V24h12v10M12 19h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg></div><div><b>Ma’wa <span lang="ar">مأوى</span></b><small>{t("DISPLACEMENT ANALYTICS")}</small></div></div>
-        <nav aria-label={t("Dashboard sections")}>
+        <button type="button" className="secondary sidebar-toggle" aria-label={t(collapsed?'Expand navigation':'Collapse navigation')} aria-expanded={!collapsed} aria-controls="workspace-navigation" onClick={()=>setCollapsed(v=>!v)}><span aria-hidden="true">☰</span><span className="sidebar-toggle-label">{t(collapsed?'Expand navigation':'Collapse navigation')}</span></button>
+        <nav id="workspace-navigation" hidden={collapsed} aria-label={t("Dashboard sections")}>
           {navigation.map(group=><div className="nav-group" key={group.title}>
             <div className="nav-label">{t(group.title)}</div>
             {group.links.map(([id,label])=><a key={id} href={`#${id}`} aria-current={active===id?'location':undefined} onClick={()=>setActive(id)}>{t(label)}</a>)}
@@ -92,7 +100,7 @@ function Workspace() {
         <div className="side-footer"><small>{t("RESEARCH PROJECT")}</small><p>{t("An-Najah National University")}<br/>{t("Big Data Engineering")}</p></div>
       </aside>
       <main id="workspace">
-        <div className="topbar"><span>{t('Research workspace')} / {t(page.category)} / {t(sections.find(([id])=>id===active)?.[1]??'')}</span><div className="workspace-actions"><button type="button" className="secondary language-toggle" onClick={()=>setLang(lang==='en'?'ar':'en')} aria-label={lang==='en'?'Switch to Arabic':'Switch to English'}>{lang==='en'?'العربية':'English'}</button><button className="secondary" onClick={refresh} disabled={fetching}>{t(fetching?'Refreshing…':'Refresh data')}</button></div></div>
+        <div className="topbar"><span>{t('Research workspace')} / {t(page.category)} / {t(sections.find(([id])=>id===active)?.[1]??'')}</span><div className="workspace-actions"><button type="button" className="secondary theme-toggle" aria-label={t(dark?'Switch to light mode':'Switch to dark mode')} onClick={()=>setDark(v=>!v)}>{t(dark?'Light mode':'Dark mode')}</button><button type="button" className="secondary language-toggle" onClick={()=>setLang(lang==='en'?'ar':'en')} aria-label={lang==='en'?'Switch to Arabic':'Switch to English'}>{lang==='en'?'العربية':'English'}</button><button className="secondary" onClick={refresh} disabled={fetching}>{t(fetching?'Refreshing…':'Refresh data')}</button></div></div>
         <header className="hero"><div><span className="eyebrow">{t("WEST BANK · HISTORICAL DATA")}</span><h1>{t(page.title)}</h1><p>{t(page.description)}</p></div><span className="snapshot"><i/> {t("Historical snapshot")}</span></header>
         {showMonthFilter&&<form className="filter" onSubmit={apply}><label>{t("From month")}<input type="month" value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{t("To month")}<input type="month" value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label><button type="submit" className="primary">{t("Apply filters")}</button><button type="button" className="secondary" onClick={reset}>{t("Reset")}</button><span className="range-label">{range.from||range.to?`${range.from||t('Earliest')} — ${range.to||t('Latest')}`:t('All available months')}</span>{filterError&&<p className="filter-error" role="alert">{t(filterError)}</p>}</form>}
         {summaryPage&&<>
@@ -108,6 +116,8 @@ function Workspace() {
         </>}
         <Advanced range={range} active={active}/>
         {active==='methodology'&&<Methodology/>}
+        {active==='pipeline'&&<Pipeline/>}
+        {active==='sources'&&<Sources/>}
         <footer>{t("Ma’wa · Big Data Engineering · Historical analytics prototype")}</footer>
       </main>
     </div>

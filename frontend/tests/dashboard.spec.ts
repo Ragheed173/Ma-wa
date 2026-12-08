@@ -174,3 +174,35 @@ test('Arabic coverage and algorithms retain historical counts',async({page})=>{
  await page.getByRole('link',{name:'HyperLogLog',exact:true}).click();
  await expect(page.locator('#hll .mini-stats strong')).toHaveText(['4,981','4,981','4,981']);
 });
+
+test('theme and navigation preferences persist without changing historical totals',async({page})=>{
+ await page.getByRole('button',{name:'Switch to dark mode'}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.getByRole('button',{name:'Collapse navigation'}).click();
+ await expect(page.locator('#workspace-navigation')).toBeHidden();
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await expect(page.locator('#workspace-navigation')).toBeHidden();
+ await expect(page.locator('.metric strong')).toHaveText(['1,117','3,588','6,384','1,064','4','403']);
+ await page.getByRole('button',{name:'Expand navigation'}).click();
+ await expect(page.locator('#workspace-navigation')).toBeVisible();
+ await page.getByRole('button',{name:'Switch to light mode'}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+});
+
+test('research architecture and source catalog support both languages',async({page})=>{
+ await page.getByRole('link',{name:'Pipeline architecture',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Pipeline architecture',exact:true})).toBeVisible();
+ await page.locator('#pipeline').getByRole('button',{name:/MongoDB.*6,579 documents/}).click();
+ await expect(page.locator('.pipeline-inspector')).toContainText('16 collections · 6,579 documents');
+ await page.getByRole('link',{name:'Data sources',exact:true}).click();
+ await expect(page.locator('.inventory-count')).toHaveText(['1,117','2,781','442','129','11']);
+ await page.getByRole('button',{name:'Switch to Arabic'}).click();
+ await expect(page.getByRole('heading',{name:'مصادر البيانات',exact:true})).toBeVisible();
+ await expect(page.locator('.inventory-count')).toHaveText(['1,117','2,781','442','129','11']);
+ await page.getByRole('link',{name:'معمارية مسار البيانات',exact:true}).click();
+ await expect(page.locator('#pipeline')).toBeVisible();
+ await page.getByRole('button',{name:'التبديل إلى الوضع الداكن'}).click();
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
