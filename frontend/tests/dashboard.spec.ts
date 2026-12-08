@@ -1,0 +1,38 @@
+import { test, expect } from '@playwright/test';
+const base = process.env.DASHBOARD_URL || 'http://localhost:5173';
+test.beforeEach(async ({page})=>{await page.goto(base);await expect(page.getByRole('heading',{name:'Displacement overview'})).toBeVisible();await expect(page.locator('.metrics').first().locator('.metric').first()).toContainText('1,117');});
+test('historical overview and comparisons',async({page})=>{
+  await expect(page.locator('.metric strong')).toHaveText(['1,117','3,588','6,384','1,064','4','403']);
+  await expect(page.locator('#governorates .bar-row')).toHaveCount(11);
+  await expect(page.locator('#camps tbody tr')).toHaveCount(3);
+});
+test('overview empty and reset',async({page})=>{
+  await page.getByLabel('From month',{exact:true}).fill('1900-01');await page.getByLabel('To month',{exact:true}).fill('1900-12');
+  await page.getByRole('button',{name:'Apply filters',exact:true}).click();
+  await expect(page.locator('#governorates')).toContainText('No recorded data');
+  await expect(page.locator('.metrics').first().locator('.metric').first().locator('strong')).toHaveText('—');
+  await page.getByRole('button',{name:'Reset',exact:true}).click();await expect(page.locator('.metric strong').first()).toHaveText('1,117');
+});
+test('invalid date range rejected',async({page})=>{
+  await page.getByLabel('From month',{exact:true}).fill('2025-12');await page.getByLabel('To month',{exact:true}).fill('2025-01');await page.getByRole('button',{name:'Apply filters',exact:true}).click();
+  await expect(page.getByText('Start month must not follow end month.')).toBeVisible();
+});
+test('daily timeline and UTC date filter',async({page})=>{
+  const panel=page.locator('#demolition-timeline');await page.getByRole('link',{name:'Demolition timeline',exact:true}).click();await expect(page.getByRole('link',{name:'Demolition timeline',exact:true})).toHaveAttribute('aria-current','location');
+  await panel.getByLabel('Granularity').selectOption('daily');await panel.getByLabel('Governorate').selectOption('Jenin');await panel.getByLabel('From',{exact:true}).fill('2025-01-15');await panel.getByLabel('To (exclusive)',{exact:true}).fill('2025-01-16');await panel.getByRole('button',{name:'Apply dates'}).click();
+  await expect(panel.getByText(/1 of 1 rows/)).toBeVisible();await panel.getByText('View underlying data (1 rows)',{exact:true}).click();await expect(panel.locator('tbody tr')).toHaveCount(1);await expect(panel.locator('tbody')).toContainText('2025-01-15');
+});
+test('coverage pagination and missing values',async({page})=>{
+  const panel=page.locator('#context');await expect(panel.locator('.mini-stats strong')).toHaveText(['32','3','55']);await panel.getByText('View regional context (90 rows)',{exact:true}).click();
+  await expect(panel.locator('tbody tr')).toHaveCount(10);await expect(panel.locator('tbody')).toContainText('—');await expect(panel.getByText('Page 1 of 9')).toBeVisible();
+  await panel.getByRole('button',{name:'Next',exact:true}).click();await expect(panel.getByText('Page 2 of 9')).toBeVisible();await panel.getByRole('button',{name:'Previous',exact:true}).click();await expect(panel.getByText('Page 1 of 9')).toBeVisible();
+});
+test('algorithm results and candidate filter',async({page})=>{
+  const minhash=page.locator('#minhash');await expect(minhash.locator('.mini-stats strong').first()).toHaveText('143,577');await expect(minhash.locator('tbody tr')).toHaveCount(10);
+  await minhash.getByLabel('Publication lag').selectOption('false');await expect(minhash.locator('tbody tr')).toHaveCount(2);await expect(minhash.locator('tbody')).toContainText('unverified');
+  await expect(page.locator('#cms tbody tr')).toHaveCount(10);await expect(page.locator('#hll .mini-stats strong')).toHaveText(['4,981','4,981','4,981']);
+});
+test('mobile layout',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await expect(page.locator('.metric strong').first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});

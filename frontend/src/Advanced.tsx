@@ -1,0 +1,93 @@
+import {useState, type FormEvent, type ReactNode} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {formatCount, getDetails, type Count, type MonthRange} from './api';
+
+const governors=['Jerusalem','Tulkarm','Hebron','Jenin','Nablus','Bethlehem','Ramallah','Jericho','Tubas','Salfit','Qalqiliya'];
+const camps=['Jenin Camp','Nur Shams Camp','Tulkarm Camp'];
+const num=(v:Count|undefined)=>v==null?null:Number.isFinite(Number(v))?Number(v):null;
+const pct=(v:Count|undefined)=>num(v)===null?'—':`${(Number(v)*100).toFixed(2)}%`;
+function Panel({id,title,subtitle,children}:{id:string;title:string;subtitle:string;children:ReactNode}){
+  return <section className="panel advanced-panel" id={id}><header className="section-title"><h2>{title}</h2><p>{subtitle}</p></header>{children}</section>;
+}
+function Wait({pending,error,retry}:{pending:boolean;error:Error|null;retry:()=>void}){
+  if(error)return <div className="notice error" role="alert"><p>{error.message}</p><button className="secondary" onClick={retry}>Try again</button></div>;
+  return pending?<p className="empty" role="status">Loading analytical data…</p>:null;
+}
+function Stats({items}:{items:{label:string;value:ReactNode}[]}){
+  return <div className="mini-stats">{items.map(x=><div key={x.label}><span>{x.label}</span><strong>{x.value}</strong></div>)}</div>;
+}
+function Table({headers,rows}:{headers:string[];rows:ReactNode[][]}){
+  const pageSize=10;
+  const [page,setPage]=useState(0);
+  const pageCount=Math.max(1,Math.ceil(rows.length/pageSize));
+  const current=Math.min(page,pageCount-1);
+  const start=current*pageSize;
+  return <div className="paginated-table"><div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.slice(start,start+pageSize).map((r,i)=><tr key={start+i}>{r.map((v,j)=>j===0?<th scope="row" key={j}>{v}</th>:<td key={j}>{v}</td>)}</tr>)}</tbody></table></div>{rows.length>pageSize&&<div className="table-pagination" aria-label="Table pagination"><span aria-live="polite">Showing {start+1}–{Math.min(start+pageSize,rows.length)} of {rows.length}</span><div><button type="button" className="secondary" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><span>Page {current+1} of {pageCount}</span><button type="button" className="secondary" disabled={current===pageCount-1} onClick={()=>setPage(current+1)}>Next</button></div></div>}</div>;
+}
+// Plot dates on a real UTC time axis. Only observed, adjacent periods are joined.
+function TimelineChart({points,daily,label}:{points:{date:string;value:number|null}[];daily:boolean;label:string}){
+  const observed=points.filter((p):p is {date:string;value:number}=>p.value!==null).map(p=>({...p,t:Date.parse(p.date.length===7?p.date+'-01T00:00:00Z':p.date+'T00:00:00Z')})).filter(p=>Number.isFinite(p.t));
+  if(!observed.length)return <p className="empty">No observed values in this range.</p>;
+  const min=observed[0].t,max=observed[observed.length-1].t;
+  const ymax=Math.max(1,...observed.map(p=>p.value));
+  const x=(t:number)=>66+(max===min?0.5:(t-min)/(max-min))*660;
+  const y=(n:number)=>212-(n/ymax)*184;
+  const next=(t:number)=>{const d=new Date(t);if(daily)d.setUTCDate(d.getUTCDate()+1);else d.setUTCMonth(d.getUTCMonth()+1);return d.getTime();};
+  const tickDates=[...new Set([0,.25,.5,.75,1].map(f=>Math.round(min+(max-min)*f)))];
+  return <div className="timeline-chart"><svg viewBox="0 0 760 254" role="img" aria-label={`${label} over time; missing periods are gaps`}>
+    {[0,.25,.5,.75,1].map(f=><g key={f}><line x1="66" x2="726" y1={y(ymax*f)} y2={y(ymax*f)} className="gridline"/><text x="58" y={y(ymax*f)+4} textAnchor="end">{Math.round(ymax*f).toLocaleString('en-US')}</text></g>)}
+    {tickDates.map((t,i)=><text key={t} x={x(t)} y="239" textAnchor={i===0?'start':i===tickDates.length-1?'end':'middle'}>{new Date(t).toISOString().slice(0,daily?10:7)}</text>)}
+    {observed.slice(1).map((p,i)=>next(observed[i].t)===p.t?<line key={p.date} x1={x(observed[i].t)} y1={y(observed[i].value)} x2={x(p.t)} y2={y(p.value)} className="series-line"/>:null)}
+    {observed.map(p=><circle key={p.date} cx={x(p.t)} cy={y(p.value)} r={daily?3:4} className="series-point"><title>{p.date}: {formatCount(p.value)}</title></circle>)}
+  </svg><p className="chart-note">Observed periods only. Missing dates are not zero. Hover over a point for its value, or expand the data table.</p></div>;
+}
+type TimelineRow={month?:string;window_start?:string;governorate?:string;camp_name?:string;[key:string]:Count|undefined};
+const demolitionMetrics=[['incident_records','Demolition records'],['total_structures','Structures affected'],['total_displaced','Recorded displacement']];
+const protectionMetrics=[['protection_records','Protection records'],['destruction_reports','Destruction reports'],['damage_reports','Damage reports']];
+function Timeline({protection=false}:{protection?:boolean}){
+  const locations=protection?camps:governors;
+  const metrics=protection?protectionMetrics:demolitionMetrics;
+  const [daily,setDaily]=useState(false);
+  const [location,setLocation]=useState(protection?'Jenin Camp':'Jenin');
+  const [metric,setMetric]=useState(protection?'protection_records':'total_displaced');
+  const [draft,setDraft]=useState<MonthRange>({from:'',to:''});
+  const [range,setRange]=useState<MonthRange>({from:'',to:''});
+  const [error,setError]=useState('');
+  const path=`${protection?'protection':'demolitions'}/${daily?'daily':'monthly'}`;
+  const params={...range,[protection?'camp_name':'governorate']:location,limit:'1000'};
+  const q=useQuery({queryKey:[path,params],queryFn:({signal})=>getDetails<TimelineRow[]>(path,params,signal)});
+  const field=protection&&daily&&metric!=='protection_records'?`total_${metric}`:metric;
+  const label=metrics.find(m=>m[0]===metric)?.[1]??metric;
+  function apply(e:FormEvent){e.preventDefault();if(draft.from&&draft.to&&(daily?draft.from>=draft.to:draft.from>draft.to)){setError(daily?'End day must follow start day.':'End month must not precede start month.');return;}setError('');setRange({...draft});}
+  function reset(){setDraft({from:'',to:''});setRange({from:'',to:''});setError('');}
+  return <Panel id={protection?'protection-timeline':'demolition-timeline'} title={protection?'Protection timeline':'Demolition & displacement timeline'} subtitle={protection?'Camp-level report indicators · separate source':'Governorate-level demolition data · not camp counts'}>
+    <form className="detail-controls" onSubmit={apply}><label>Granularity<select value={daily?'daily':'monthly'} onChange={e=>{setDaily(e.target.value==='daily');reset();}}><option value="monthly">Monthly</option><option value="daily">Daily (UTC)</option></select></label><label>{protection?'Camp':'Governorate'}<select value={location} onChange={e=>setLocation(e.target.value)}>{locations.map(x=><option key={x}>{x}</option>)}</select></label><label>Measure<select value={metric} onChange={e=>setMetric(e.target.value)}>{metrics.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>From<input type={daily?'date':'month'} value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{daily?'To (exclusive)':'To (inclusive)'}<input type={daily?'date':'month'} value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label><button className="primary">Apply dates</button><button type="button" className="secondary" onClick={reset}>Reset dates</button>{error&&<p className="filter-error" role="alert">{error}</p>}</form>
+    <Wait pending={q.isPending} error={q.error} retry={()=>void q.refetch()}/>{q.data&& !q.isError&&<><p className="chart-note">{location} · {range.from||'Earliest'} to {range.to||'Latest'} · {q.data.data.length} of {q.data.meta.total??q.data.data.length} rows{(q.data.meta.total??0)>1000?' (first 1,000; narrow the range for a complete chart)':''}</p><TimelineChart daily={daily} label={label} points={q.data.data.map(r=>({date:daily?r.window_start!.slice(0,10):r.month!,value:num(r[field])}))}/><details><summary>View underlying data ({q.data.data.length} rows)</summary><Table key={JSON.stringify([path,params])} headers={['Period',...metrics.map(m=>m[1])]} rows={q.data.data.map(r=>[daily?r.window_start?.slice(0,10):r.month,...metrics.map(([k])=>formatCount(r[protection&&daily&&k!=='protection_records'?`total_${k}`:k]))])}/></details></>}
+  </Panel>;
+}
+type ContextRow={month:string;governorate:string;has_demolition_data:boolean;has_protection_data:boolean;total_displaced:Count;protection_records:Count;damage_reports:Count};
+function Context({range}:{range:MonthRange}){
+  const [location,setLocation]=useState('');const params={...range,governorate:location,limit:'1000'};
+  const q=useQuery({queryKey:['context',params],queryFn:({signal})=>getDetails<ContextRow[]>('context',params,signal)});
+  const rows=q.data?.data??[];
+  return <Panel id="context" title="Regional source coverage" subtitle="Same governorate and month, not matched incidents · uses overview month filters"><div className="detail-controls"><label>Governorate<select value={location} onChange={e=>setLocation(e.target.value)}><option value="">Jenin and Tulkarm</option><option>Jenin</option><option>Tulkarm</option></select></label></div><Wait pending={q.isPending} error={q.error} retry={()=>void q.refetch()}/>{q.data&&!q.isError&&<><Stats items={[{label:'Both sources',value:rows.filter(r=>r.has_demolition_data&&r.has_protection_data).length},{label:'Demolition only',value:rows.filter(r=>r.has_demolition_data&&!r.has_protection_data).length},{label:'Protection only',value:rows.filter(r=>!r.has_demolition_data&&r.has_protection_data).length}]}/><p className="chart-note">Coverage counts for {rows.length} displayed rows of {q.data.meta.total??rows.length}. A dash means unavailable. Never sum the two sources.</p>{rows.length?<details><summary>View regional context ({rows.length} rows)</summary><Table key={JSON.stringify(params)} headers={['Month','Governorate','Displacement','Protection records','Damage reports','Coverage']} rows={rows.map(r=>[r.month,r.governorate,formatCount(r.total_displaced),formatCount(r.protection_records),formatCount(r.damage_reports),r.has_demolition_data&&r.has_protection_data?'Both':r.has_demolition_data?'Demolition':'Protection'])}/></details>:<p className="empty">No matching regional rows.</p>}</>}</Panel>;
+}
+type Metrics=Record<string,Count>;
+type Candidate={incident_id:string;report_id:string;governorate:string;event_date:string;report_date:string;report_number:string;source_url:string;jaccard_similarity:number;publication_lag_days:Count;review_status:string};
+type MinHash={candidates:Candidate[];metrics:Metrics|null;stability:Metrics|null;publication_lags:{nonnegative:number;negative:number}};
+function sourceLink(url:string){try{const u=new URL(url);return u.protocol==='https:'||u.protocol==='http:'?u.href:null;}catch{return null;}}
+function MinHashPanel(){
+  const [location,setLocation]=useState('');const [lag,setLag]=useState('');const params={governorate:location,date_plausible:lag,limit:'1000'};
+  const q=useQuery({queryKey:['minhash',params],queryFn:({signal})=>getDetails<MinHash>('algorithms/minhash',params,signal)});
+  const d=q.data?.data;const m=d?.metrics;
+  return <Panel id="minhash" title="MinHash LSH · textual candidates" subtitle="Frozen algorithm evaluation · independent of dashboard date filters"><Wait pending={q.isPending} error={q.error} retry={()=>void q.refetch()}/>{d&&!q.isError&&<><Stats items={[{label:'Possible pairs',value:formatCount(m?.possible_pairs)},{label:'Retrieved pairs',value:formatCount(m?.retrieved_pairs)},{label:'Threshold precision',value:pct(m?.precision)},{label:'Threshold recall',value:pct(m?.recall)},{label:'Candidate reduction',value:pct(m?.candidate_reduction_fraction)},{label:'Hash tables',value:formatCount(m?.hash_tables)}]}/><p className="chart-note">Precision and recall compare retrieval against exact Jaccard threshold ({formatCount(m?.similarity_threshold)}), not verified incident links. All candidates require review. Global publication lags: {d.publication_lags.nonnegative} nonnegative, {d.publication_lags.negative} negative.</p><div className="detail-controls"><label>Governorate<select value={location} onChange={e=>setLocation(e.target.value)}><option value="">All</option>{governors.map(x=><option key={x}>{x}</option>)}</select></label><label>Publication lag<select value={lag} onChange={e=>setLag(e.target.value)}><option value="">All</option><option value="true">Nonnegative</option><option value="false">Negative</option></select></label></div><p className="chart-note">{d.candidates.length} of {q.data?.meta.total??d.candidates.length} candidates · metrics above are unfiltered</p>{d.candidates.length?<Table key={JSON.stringify(params)} headers={['Governorate','Event date','Report date','Similarity','Lag (days)','Review','Source']} rows={d.candidates.map(c=>{const link=sourceLink(c.source_url);return [c.governorate,c.event_date,c.report_date,pct(c.jaccard_similarity),formatCount(c.publication_lag_days),c.review_status,link?<a className="source-link" href={link} target="_blank" rel="noreferrer">Report {c.report_number}</a>:c.report_number];})}/>:<p className="empty">No candidates for these filters.</p>}</>}</Panel>;
+}
+type CMS={frequencies:{token:string;exact_count:Count;estimated_count:Count;absolute_error:Count}[];metrics:Metrics|null};
+type HLL={metrics:(Metrics&{scope:string})[];merged:Metrics|null};
+function ComparisonBars({rows}:{rows:{label:string;exact:Count;estimate:Count}[]}){
+ const max=Math.max(1,...rows.flatMap(r=>[num(r.exact)??0,num(r.estimate)??0]));
+ return <div className="compare-bars"><div className="legend"><span><i className="exact-swatch"/> Exact</span><span><i className="estimate-swatch"/> Estimated</span></div>{rows.map(r=><div className="compare-row" key={r.label}><span>{r.label}</span><div>{([['exact',r.exact],['estimate',r.estimate]] as const).map(([k,v])=><div className="compare-track" key={k}><div className={`compare-fill ${k}`} style={{width:`${(num(v)??0)/max*100}%`}}/><span>{formatCount(v)}</span></div>)}</div></div>)}</div>;
+}
+function CMSPanel(){const q=useQuery({queryKey:['cms'],queryFn:({signal})=>getDetails<CMS>('algorithms/cms',{},signal)});const d=q.data?.data,m=d?.metrics;return <Panel id="cms" title="Count-Min Sketch" subtitle="Document frequencies · ten selected domain terms · frozen evaluation"><Wait pending={q.isPending} error={q.error} retry={()=>void q.refetch()}/>{d&&!q.isError&&<><Stats items={[{label:'Epsilon',value:m?.epsilon==null?'—':String(m.epsilon)},{label:'Domain mean relative error',value:pct(m?.domain_mean_relative_error)},{label:'All-term mean relative error',value:pct(m?.mean_relative_error)},{label:'Serialized bytes',value:formatCount(m?.cms_serialized_bytes)}]}/><ComparisonBars rows={d.frequencies.map(r=>({label:r.token,exact:r.exact_count,estimate:r.estimated_count}))}/><Table headers={['Token','Exact','Estimated','Absolute error']} rows={d.frequencies.map(r=>[r.token,formatCount(r.exact_count),formatCount(r.estimated_count),formatCount(r.absolute_error)])}/><p className="chart-note">Counts refer to documents containing terms, not people or incidents. Errors on rare terms can be substantial. Serialized payload is not total memory.</p></>}</Panel>;}
+function HLLPanel(){const q=useQuery({queryKey:['hll'],queryFn:({signal})=>getDetails<HLL>('algorithms/hll',{},signal)});const d=q.data?.data;return <Panel id="hll" title="HyperLogLog" subtitle="Distinct token cardinality · frozen evaluation"><Wait pending={q.isPending} error={q.error} retry={()=>void q.refetch()}/>{d&&!q.isError&&<><Stats items={[{label:'Combined exact',value:formatCount(d.metrics.find(r=>r.scope==='combined')?.exact_distinct)},{label:'Combined estimate',value:formatCount(d.metrics.find(r=>r.scope==='combined')?.estimated_distinct)},{label:'Merged estimate',value:formatCount(d.merged?.merged_estimate)}]}/><ComparisonBars rows={d.metrics.map(r=>({label:r.scope.replaceAll('_',' '),exact:r.exact_distinct,estimate:r.estimated_distinct}))}/><Table headers={['Scope','Exact','Estimated','Relative error','Serialized bytes']} rows={d.metrics.map(r=>[r.scope,formatCount(r.exact_distinct),formatCount(r.estimated_distinct),pct(r.relative_error),formatCount(r.hll_serialized_bytes)])}/><p className="chart-note">Unique tokens, not unique people. Zero observed error in one dataset does not guarantee exactness.</p></>}</Panel>;}
+export default function Advanced({range}:{range:MonthRange}){return <div className="advanced"><div className="source-heading"><h2>Time series & source coverage</h2><span>Timeline date filters are independent</span></div><Timeline/><Timeline protection/><Context range={range}/><div className="source-heading"><h2>Probabilistic algorithms</h2><span>Historical evaluation</span></div><MinHashPanel/><CMSPanel/><HLLPanel/></div>;}
