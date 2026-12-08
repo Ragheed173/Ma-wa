@@ -23,16 +23,50 @@ test('daily timeline and UTC date filter',async({page})=>{
   await expect(panel.getByText(/1 of 1 rows/)).toBeVisible();await panel.getByText('View underlying data (1 rows)',{exact:true}).click();await expect(panel.locator('tbody tr')).toHaveCount(1);await expect(panel.locator('tbody')).toContainText('2025-01-15');
 });
 test('coverage pagination and missing values',async({page})=>{
+  await page.getByRole('link',{name:'Source coverage',exact:true}).click();
   const panel=page.locator('#context');await expect(panel.locator('.mini-stats strong')).toHaveText(['32','3','55']);await panel.getByText('View regional context (90 rows)',{exact:true}).click();
   await expect(panel.locator('tbody tr')).toHaveCount(10);await expect(panel.locator('tbody')).toContainText('—');await expect(panel.getByText('Page 1 of 9')).toBeVisible();
   await panel.getByRole('button',{name:'Next',exact:true}).click();await expect(panel.getByText('Page 2 of 9')).toBeVisible();await panel.getByRole('button',{name:'Previous',exact:true}).click();await expect(panel.getByText('Page 1 of 9')).toBeVisible();
 });
 test('algorithm results and candidate filter',async({page})=>{
+  await page.getByRole('link',{name:'MinHash LSH',exact:true}).click();
   const minhash=page.locator('#minhash');await expect(minhash.locator('.mini-stats strong').first()).toHaveText('143,577');await expect(minhash.locator('tbody tr')).toHaveCount(10);
   await minhash.getByLabel('Publication lag').selectOption('false');await expect(minhash.locator('tbody tr')).toHaveCount(2);await expect(minhash.locator('tbody')).toContainText('unverified');
-  await expect(page.locator('#cms tbody tr')).toHaveCount(10);await expect(page.locator('#hll .mini-stats strong')).toHaveText(['4,981','4,981','4,981']);
+  await page.getByRole('link',{name:'Count-Min Sketch',exact:true}).click();await expect(page.locator('#cms tbody tr')).toHaveCount(10);
+  await page.getByRole('link',{name:'HyperLogLog',exact:true}).click();await expect(page.locator('#hll .mini-stats strong')).toHaveText(['4,981','4,981','4,981']);
 });
 test('mobile layout',async({page})=>{
   await page.setViewportSize({width:390,height:844});await expect(page.locator('.metric strong').first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
+
+test('workspace navigation and history',async({page})=>{
+  await expect(page.locator('#minhash')).toBeHidden();
+  await page.getByRole('link',{name:'Governorates',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Governorate comparison',exact:true})).toBeVisible();
+  await expect(page.locator('#governorates .bar-row')).toHaveCount(11);
+  await expect(page.locator('#camps')).toHaveCount(0);
+  await page.getByRole('link',{name:'Camp protection',exact:true}).click();
+  await expect(page.locator('#camps tbody tr')).toHaveCount(3);
+  await page.goBack();
+  await expect(page.getByRole('heading',{name:'Governorate comparison',exact:true})).toBeVisible();
+  await page.goto(new URL('#hll',base).href);
+  await expect(page.getByRole('heading',{name:'HyperLogLog',exact:true,level:1})).toBeVisible();
+  await expect(page.locator('#hll')).toBeVisible();
+  await expect(page.locator('#cms')).toBeHidden();
+});
+
+
+test('research comparison details',async({page})=>{
+  await page.getByRole('link',{name:'Governorates',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Governorate records',exact:true})).toBeVisible();
+  await expect(page.locator('.research-detail tbody tr')).toHaveCount(11);
+  await page.getByRole('link',{name:'Camp protection',exact:true}).click();
+  await expect(page.locator('.camp-measure-row')).toHaveCount(9);
+  await page.getByRole('link',{name:'Source coverage',exact:true}).click();
+  await expect(page.locator('.coverage-legend strong')).toHaveText(['35.6%','3.3%','61.1%']);
+  await page.getByRole('link',{name:'Demolition timeline',exact:true}).click();
+  await expect(page.locator('#demolition-timeline .timeline-summary')).toBeVisible();
+  await page.getByRole('link',{name:'Methodology',exact:true}).click();
+  await expect(page.locator('.method-grid article')).toHaveCount(4);
 });
