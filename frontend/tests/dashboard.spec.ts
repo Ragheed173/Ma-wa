@@ -113,3 +113,64 @@ test('coverage matrix and CSV export',async({page})=>{
  const download=await downloadPromise;
  expect(download.suggestedFilename()).toBe('maawa-regional-coverage.csv');
 });
+
+test('native Arabic overview preserves geographic values and language',async({page})=>{
+ const panel=page.locator('.geo-panel');
+ await expect(panel.locator('.geo-map path')).toHaveCount(11);
+ await panel.getByLabel('Governorate',{exact:true}).selectOption('Nablus');
+ const paths=await panel.locator('.geo-map path').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
+ await page.getByRole('button',{name:'Switch to Arabic'}).click();
+ await expect(page.locator('html')).toHaveAttribute('lang','ar');
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.getByRole('heading',{name:'نظرة عامة على النزوح'})).toBeVisible();
+ await expect(panel.getByLabel('المحافظة',{exact:true})).toHaveValue('Nablus');
+ await expect(panel.locator('dd')).toHaveText(['288','69','241']);
+ await expect(panel.locator('.geo-labels')).toContainText('نابلس');
+ expect(await panel.locator('.geo-map path').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))).toEqual(paths);
+ await panel.getByLabel('المحافظة',{exact:true}).selectOption('Tulkarm');
+ await expect(panel.locator('dd')).toHaveText(['1,482','39','288']);
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('lang','ar');
+ await page.getByRole('button',{name:'Switch to English'}).click();
+ await expect(page.getByRole('heading',{name:'Displacement overview'})).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('dir','ltr');
+});
+
+test('Arabic analytical timelines keep canonical API filters',async({page})=>{
+ await page.getByRole('button',{name:'Switch to Arabic'}).click();
+ await page.getByRole('link',{name:'التسلسل الزمني للهدم',exact:true}).click();
+ const panel=page.locator('#demolition-timeline');
+ await panel.getByLabel('الدقة الزمنية').selectOption('daily');
+ await panel.getByLabel('المحافظة',{exact:true}).selectOption('Jenin');
+ await expect(panel.getByLabel('المحافظة',{exact:true})).toHaveValue('Jenin');
+ await panel.getByLabel('من',{exact:true}).fill('2025-01-15');
+ await panel.getByLabel('إلى (غير شامل)',{exact:true}).fill('2025-01-16');
+ await panel.getByRole('button',{name:'تطبيق التواريخ'}).click();
+ await expect(panel.getByText('عرض البيانات الأصلية (1 صفًا)',{exact:true})).toBeVisible();
+ await panel.getByText('عرض البيانات الأصلية (1 صفًا)',{exact:true}).click();
+ await expect(panel.locator('tbody tr')).toHaveCount(1);
+ await expect(panel.locator('tbody')).toContainText('2025-01-15');
+ await page.getByRole('button',{name:'Switch to English'}).click();
+ await expect(panel.getByLabel('Governorate',{exact:true})).toHaveValue('Jenin');
+ await expect(panel.getByLabel('Granularity')).toHaveValue('daily');
+});
+
+test('Arabic coverage and algorithms retain historical counts',async({page})=>{
+ await page.getByRole('button',{name:'Switch to Arabic'}).click();
+ await page.getByRole('link',{name:'تغطية المصادر',exact:true}).click();
+ const context=page.locator('#context');
+ await expect(context.locator('.mini-stats strong')).toHaveText(['32','3','55']);
+ await expect(context.getByRole('heading',{name:'مصفوفة التغطية الشهرية'})).toBeVisible();
+ await context.getByLabel('المحافظة',{exact:true}).selectOption('Jenin');
+ await expect(context.locator('.coverage-heatmap tbody tr')).toHaveCount(1);
+ await expect(context.getByRole('button',{name:'تنزيل تغطية المصادر بصيغة CSV'})).toBeVisible();
+ await page.getByRole('link',{name:'MinHash LSH',exact:true}).click();
+ const minhash=page.locator('#minhash');
+ await minhash.getByLabel('الفاصل الزمني للنشر').selectOption('false');
+ await expect(minhash.locator('tbody tr')).toHaveCount(2);
+ await expect(minhash.locator('tbody')).toContainText('غير متحقق منه');
+ await page.getByRole('link',{name:'Count-Min Sketch',exact:true}).click();
+ await expect(page.locator('#cms tbody')).toContainText('demolition');
+ await page.getByRole('link',{name:'HyperLogLog',exact:true}).click();
+ await expect(page.locator('#hll .mini-stats strong')).toHaveText(['4,981','4,981','4,981']);
+});
