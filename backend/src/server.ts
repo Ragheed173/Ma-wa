@@ -6,10 +6,17 @@ async function main() {
   const config = readConfig();
   const { client, db } = await connectMongo(config);
   console.log('MongoDB connected: maawa (backend account)');
-  const app = createApp(db, config.FRONTEND_ORIGIN);
-  const server = app.listen(config.API_PORT, '127.0.0.1', () => {
-    console.log(`Maawa API listening at http://127.0.0.1:${config.API_PORT}`);
-  });
+  const port = config.PORT ?? config.API_PORT;
+  let server;
+  try {
+    const app = createApp(db, config.FRONTEND_ORIGIN, config.SERVE_FRONTEND);
+    server = app.listen(port, config.API_HOST, () => {
+      console.log(`Maawa HTTP listening on ${config.API_HOST}:${port}`);
+    });
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    throw error;
+  }
   server.once('error', (error: NodeJS.ErrnoException) => {
     console.error('HTTP startup failed:', error.code ?? error.name);
     void client.close().finally(() => { process.exitCode = 1; });
@@ -27,8 +34,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  // Never print the driver error or connection configuration (may contain credentials).
-  const label = error instanceof Error && error.message.startsWith('Invalid or missing environment settings:')
+  const label = error instanceof Error && /^(Invalid or missing environment settings:|Frontend build missing;)/.test(error.message)
     ? error.message : error instanceof Error ? error.name : 'UnknownError';
   console.error('Maawa API startup failed:', label);
   process.exitCode = 1;
