@@ -1,6 +1,17 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 type Language = 'en'|'ar';
 const ar: Record<string,string> = {
+  "Pipeline architecture": "معمارية مسار البيانات",
+  "Data sources": "مصادر البيانات",
+  "Explore the historical processing stages and their validated outputs.": "استكشف مراحل المعالجة التاريخية ومخرجاتها المتحقق منها.",
+  "Review source provenance, record units and redistribution limitations.": "راجع أصول البيانات ووحدات السجلات وقيود إعادة التوزيع.",
+  "Expand navigation": "توسيع القائمة",
+  "Collapse navigation": "طي القائمة",
+  "Switch to light mode": "التبديل إلى الوضع الفاتح",
+  "Switch to dark mode": "التبديل إلى الوضع الداكن",
+  "Light mode": "الوضع الفاتح",
+  "Dark mode": "الوضع الداكن",
+
   "Overview": "نظرة عامة",
   "Governorates": "المحافظات",
   "Camp protection": "حماية المخيمات",
