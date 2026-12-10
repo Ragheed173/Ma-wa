@@ -196,6 +196,33 @@ python preprocessing/validate_data.py
 
 Expect 4,469 records. The report collector reuses cached pages by default. Refreshed upstream inputs can differ from the baseline; review new baselines explicitly.
 
+### Automated data acquisition
+
+Download and structurally validate the source files:
+
+```bash
+python scripts/download_data.py
+```
+
+Validate existing local inputs without downloading replacements:
+
+```bash
+python scripts/download_data.py --verify-only
+```
+
+See the [Data Acquisition Guide](docs/data_acquisition.md).
+
+**Reproducibility verification — December 11, 2026:**
+
+- 11 of 12 source files downloaded successfully.
+- The IDMC download failed; the preserved historical CSV was supplied manually.
+- All 12 source files passed structural validation.
+- SHA-256 acquisition manifests were generated.
+- All four preprocessing jobs passed in an isolated directory.
+- Frozen-baseline validation reproduced 4,469 records with the expected counts and validation metrics.
+
+This verifies preprocessing reproducibility with the available inputs, not byte-for-byte identity or a complete fresh-clone pipeline execution. Source availability and redistribution permissions remain subject to provider terms.
+
 ### 2. Start infrastructure and replay
 
 Create root `.env` from `.env.example` with secure local passwords before starting a fresh MongoDB volume. On an existing initialized volume, retain its original credentials.
