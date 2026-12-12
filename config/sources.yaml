@@ -33,16 +33,137 @@ sources:
     note: "Prefer the OCHA original if it can be fetched; keep this copy as the V1/V2 reference."
 
   - id: ii-protection-in-danger
-    name: Insecurity Insight - Protection in Danger incident data
+    name: Insecurity Insight - Protection in Danger incident data (incl. camps)
     publisher: Insecurity Insight
     wave: 1
     adapter: ckan
     endpoint: https://data.humdata.org
     dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Protection in Danger Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
     allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
     category: protection
-    record_identity: "SiND source ID"
-    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-health-attacks
+    name: Insecurity Insight - Attacks on Health Care incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Attacks on Health Care Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: health
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-education-in-danger
+    name: Insecurity Insight - Education in Danger incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Education in Danger Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: education
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-explosive-weapons
+    name: Insecurity Insight - Explosive Weapons incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Explosive Weapons Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: weapons
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-aid-worker-kika
+    name: Insecurity Insight - Aid Worker KIKA incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Aid Worker KIKA Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: aid-workers
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-food-systems
+    name: Insecurity Insight - Conflict-related incidents affecting food systems
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Conflict-Related Incidents Affecting Food Systems Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: food
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-water-systems
+    name: Insecurity Insight - Conflict-related incidents affecting water systems
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Incidents Affecting Water Systems Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: water
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
     required: [event_date]
     license:
       status: cleared

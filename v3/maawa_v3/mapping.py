@@ -7,10 +7,10 @@ CANONICAL = {"record_id", "event_date", "governorate", "region", "locality", "ca
              "location_precision", "description", "source_url", "ignore"}
 
 ALIASES = {
-    "record_id": {"id", "record_id", "event_id", "source_id", "sind_id", "incident_id", "report_id", "المعرف"},
+    "record_id": {"id", "record_id", "event_id", "source_id", "sind_id", "sind_event_id", "incident_id", "report_id", "المعرف"},
     "event_date": {"date", "event_date", "incident_date", "date_of_event", "date_of_incident", "تاريخ", "التاريخ"},
     "governorate": {"governorate", "gov", "governorate_name", "المحافظة"},
-    "region": {"region", "area", "admin1", "المنطقة"},
+    "region": {"region", "area", "admin1", "admin_1", "المنطقة"},
     "locality": {"locality", "village", "community", "town", "location", "location_names", "locality_name",
                  "الموقع", "القرية", "التجمع"},
     "camp_name": {"camp", "camp_name", "المخيم"},

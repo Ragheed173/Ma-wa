@@ -1,4 +1,5 @@
 import json
+import re
 from urllib.parse import quote
 
 from .base import AdapterError, Found, expect_ok
@@ -16,13 +17,17 @@ def discover(source, fetcher):
         raise AdapterError("ckan: response is not JSON") from exc
     if not payload.get("success"):
         raise AdapterError("ckan: package_show reported failure")
-    wanted = {f.lower() for f in (source.get("match") or {}).get("format", [])}
+    match = source.get("match") or {}
+    wanted = {f.lower() for f in match.get("format", [])}
+    name_re = re.compile(match["name"], re.IGNORECASE) if match.get("name") else None
     items = []
     for res in payload["result"].get("resources", []):
         fmt = (res.get("format") or "").lower()
         if wanted and fmt not in wanted:
             continue
         if not res.get("url"):
+            continue
+        if name_re and not name_re.search(res.get("name") or ""):
             continue
         items.append(Found(url=res["url"], title=res.get("name"), fmt=fmt or None,
                            modified=res.get("last_modified") or res.get("metadata_modified"),

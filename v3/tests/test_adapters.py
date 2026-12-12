@@ -81,6 +81,17 @@ class AdapterTest(unittest.TestCase):
             "https://www.ochaopt.org/content/humanitarian-situation-update-352-west-bank",
             "https://www.ochaopt.org/content/humanitarian-situation-update-353-west-bank"])
 
+    def test_ckan_match_name_keeps_only_matching_resources_case_insensitively(self):
+        payload = {"success": True, "result": {"id": "d1", "resources": [
+            {"id": "a", "name": "2020-2026 PSE Explosive Weapons Incident Data.xlsx", "format": "XLSX", "url": "https://data.humdata.org/a.xlsx"},
+            {"id": "b", "name": "2016-2026 PSE Attacks on Health Care Incident Data.xlsx", "format": "XLSX", "url": "https://data.humdata.org/b.xlsx"},
+            {"id": "c", "name": "2019 PSE SHCC Health Care Data.xlsx", "format": "XLSX", "url": "https://data.humdata.org/c.xlsx"}]}}
+        src = make_source(adapter="ckan", endpoint="https://data.humdata.org",
+                          raw={"dataset_id": "d1", "match": {"format": ["xlsx"], "name": "attacks on health care incident data"}})
+        url = "https://data.humdata.org/api/3/action/package_show?id=d1"
+        items = discover_items(src, FakeFetcher({url: ok(json.dumps(payload))}))
+        self.assertEqual([i.external_id for i in items], ["b"])
+
     def test_repository_ocha_entry_keeps_reports_and_drops_navigation_and_news(self):
         import os
         from maawa_v3.registry import load_registry

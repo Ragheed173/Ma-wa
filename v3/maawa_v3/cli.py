@@ -35,6 +35,9 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
         sub.add_parser(name)
     st = sub.add_parser("stage")
     st.add_argument("--ai", action="store_true", help="add AI column suggestions for cleared sources (Gemini/Groq)")
+    dm = sub.add_parser("dismiss", help="reject waiting files of one source whose title does not match --keep-title")
+    dm.add_argument("--source", required=True)
+    dm.add_argument("--keep-title", required=True, help="case-insensitive regex; matching files are kept")
     cu = sub.add_parser("create-user")
     cu.add_argument("username")
     cu.add_argument("--role", choices=["admin", "reviewer"], required=True)
@@ -119,6 +122,20 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
                 samples = " | ".join(str(x)[:30] for x in col.get("samples", [])[:2])
                 out(f"  - {col['name']!r} [{col['type']}] e.g. {samples}  ->  "
                     f"{sug['target'] + ' (' + sug['confidence'] + ')' if sug else 'ignore'}")
+        return 0
+
+    if args.command == "dismiss":
+        import re
+
+        from .lifecycle import transition
+
+        keep = re.compile(args.keep_title, re.IGNORECASE)
+        n = 0
+        for snap in list(db.snapshots.find({"source_id": args.source, "state": "MAPPING_REQUIRED"})):
+            if not keep.search(snap.get("title") or ""):
+                transition(db, snap["_id"], "REJECTED", "cli", note="dismissed: out of scope or superseded")
+                n += 1
+        out(f"dismissed {n} file(s) of {args.source}")
         return 0
 
     if args.command == "status":

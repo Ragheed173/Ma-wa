@@ -76,6 +76,20 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.run_cli("mapping-review", out=buf.append), 0)
         self.assertIn("nothing waiting", "\n".join(buf).lower())
 
+    def test_dismiss_rejects_waiting_files_whose_title_does_not_match(self):
+        keep = self.db.snapshots.insert_one({"source_id": "demo", "title": "2020-2026 PSE Explosive Weapons Incident Data.xlsx",
+                                             "state": "MAPPING_REQUIRED", "sha256": "a" * 64, "discovered_at": "2026-12-12T00:00:00Z"}).inserted_id
+        drop = self.db.snapshots.insert_one({"source_id": "demo", "title": "2019 PSE SHCC Health Care Data.xlsx",
+                                             "state": "MAPPING_REQUIRED", "sha256": "b" * 64, "discovered_at": "2026-12-12T00:00:00Z"}).inserted_id
+        other = self.db.snapshots.insert_one({"source_id": "other", "title": "x", "state": "MAPPING_REQUIRED",
+                                              "sha256": "c" * 64, "discovered_at": "2026-12-12T00:00:00Z"}).inserted_id
+        buf = []
+        self.assertEqual(self.run_cli("dismiss", "--source", "demo", "--keep-title", "explosive weapons", out=buf.append), 0)
+        self.assertEqual(self.db.snapshots.find_one({"_id": keep})["state"], "MAPPING_REQUIRED")
+        self.assertEqual(self.db.snapshots.find_one({"_id": drop})["state"], "REJECTED")
+        self.assertEqual(self.db.snapshots.find_one({"_id": other})["state"], "MAPPING_REQUIRED")
+        self.assertIn("1", "\n".join(buf))
+
     def test_status_reports_counts_by_state(self):
         self.run_cli("discover", out=lambda s: None)
         buf = []

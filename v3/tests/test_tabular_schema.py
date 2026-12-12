@@ -95,6 +95,13 @@ class MappingTest(unittest.TestCase):
         self.assertEqual(s["Lat"]["confidence"], "high")
         self.assertNotIn("المحافظة2", s)
 
+    def test_insecurity_insight_style_columns_are_recognised(self):
+        p = self.profile("Date,Admin 1,SiND Event ID,Sind Event ID2\n2026-01-01,West Bank,142001,7\n")
+        s = suggest_mapping(p)
+        self.assertEqual(s["Admin 1"]["target"], "region")
+        self.assertEqual(s["SiND Event ID"]["target"], "record_id")
+        self.assertEqual(s["SiND Event ID"]["confidence"], "high")
+
     def test_numeric_unmatched_columns_are_low_confidence_measure_suggestions(self):
         p = self.profile("date,structures\n2026-01-01,5\n")
         s = suggest_mapping(p)
