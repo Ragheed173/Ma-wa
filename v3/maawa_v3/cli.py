@@ -31,7 +31,7 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
     parser = argparse.ArgumentParser(prog="maawa_v3")
     parser.add_argument("--registry", default=DEFAULT_REGISTRY)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("discover", "status"):
+    for name in ("discover", "status", "mapping-review"):
         sub.add_parser(name)
     st = sub.add_parser("stage")
     st.add_argument("--ai", action="store_true", help="add AI column suggestions for cleared sources (Gemini/Groq)")
@@ -93,6 +93,32 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
         create_user(db, args.username, password, args.role)
         audit.log(db, "cli", "user.created", args.username.lower(), {"role": args.role})
         out(f"created {args.role} {args.username.lower()}")
+        return 0
+
+    if args.command == "mapping-review":
+        from .mapping import suggest_mapping
+
+        groups: dict = {}
+        for snap in db.snapshots.find({"state": "MAPPING_REQUIRED"}):
+            schema = db.schemas.find_one({"snapshot_id": snap["_id"]})
+            if schema is None:
+                continue
+            g = groups.setdefault((snap["source_id"], schema["fingerprint"]), {"schema": schema, "files": []})
+            g["files"].append(snap.get("title") or snap.get("url") or str(snap["_id"]))
+        if not groups:
+            out("Nothing waiting for a mapping.")
+            return 0
+        for (source_id, fingerprint), g in sorted(groups.items()):
+            profile = g["schema"]["profile"]
+            suggestions = suggest_mapping(profile)
+            out(f"=== {source_id}  schema {fingerprint[:8]}  ({len(g['files'])} file(s) share this schema)")
+            for title in g["files"]:
+                out(f"  file: {title}")
+            for col in profile["columns"]:
+                sug = suggestions.get(col["name"])
+                samples = " | ".join(str(x)[:30] for x in col.get("samples", [])[:2])
+                out(f"  - {col['name']!r} [{col['type']}] e.g. {samples}  ->  "
+                    f"{sug['target'] + ' (' + sug['confidence'] + ')' if sug else 'ignore'}")
         return 0
 
     if args.command == "status":

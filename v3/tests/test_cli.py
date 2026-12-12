@@ -59,6 +59,23 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.run_cli("stage", "--ai", out=buf.append), 0)
         self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")
 
+    def test_mapping_review_lists_waiting_files_grouped_by_schema_with_suggestions(self):
+        self.run_cli("discover", out=lambda s: None)
+        self.run_cli("stage", out=lambda s: None)
+        buf = []
+        self.assertEqual(self.run_cli("mapping-review", out=buf.append), 0)
+        text = "\n".join(buf)
+        self.assertIn("demo", text)
+        self.assertIn("1 file(s) share this schema", text)
+        self.assertIn("date", text)
+        self.assertIn("event_date", text)          # suggested target for the date column
+        self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")  # read-only
+
+    def test_mapping_review_with_nothing_waiting_says_so(self):
+        buf = []
+        self.assertEqual(self.run_cli("mapping-review", out=buf.append), 0)
+        self.assertIn("nothing waiting", "\n".join(buf).lower())
+
     def test_status_reports_counts_by_state(self):
         self.run_cli("discover", out=lambda s: None)
         buf = []
