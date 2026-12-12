@@ -84,6 +84,7 @@ python -m maawa_v3 stage [--ai]                          # profile + validate; n
 python -m maawa_v3 mapping-review                        # read-only: files waiting for a mapping, grouped by schema, with suggestions
 python -m maawa_v3 confirm-suggested --source ID [--source ID2 ...]   # apply the suggestions you reviewed, then validate
 python -m maawa_v3 dismiss --source ID --keep-title REGEX             # reject waiting files of one source that do not match
+python -m maawa_v3 publish-approved                                  # publish the newest release you already approved
 python -m maawa_v3 status
 V3_SECRET_KEY=... V3_INSECURE_COOKIES=1 python v3/dev_server.py       # local admin at /admin, public map at /v3/map
 # deployment: V3_SECRET_KEY=... gunicorn --chdir v3 wsgi:app

@@ -31,7 +31,7 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
     parser = argparse.ArgumentParser(prog="maawa_v3")
     parser.add_argument("--registry", default=DEFAULT_REGISTRY)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("discover", "status", "mapping-review"):
+    for name in ("discover", "status", "mapping-review", "publish-approved"):
         sub.add_parser(name)
     st = sub.add_parser("stage")
     st.add_argument("--ai", action="store_true", help="add AI column suggestions for cleared sources (Gemini/Groq)")
@@ -149,6 +149,21 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
                     out(f"{sid}: {title}: {res['status']}" + (f" ({res['error']})" if res.get("error") else ""))
                 except (MappingError, StagingError) as exc:
                     out(f"{sid}: {title}: not confirmed ({exc})")
+        return 0
+
+    if args.command == "publish-approved":
+        from .release import ReleaseError, publish
+
+        rel = db.releases.find_one({"state": "APPROVED"}, sort=[("created_at", -1)])
+        if rel is None:
+            out("No approved release to publish (approve a candidate first).")
+            return 1
+        try:
+            publish(db, {s.id: s for s in sources}, rel["release_id"], actor="cli")
+        except ReleaseError as exc:
+            out(f"Not published: {exc}")
+            return 1
+        out(f"Published {rel['release_id']}")
         return 0
 
     if args.command == "dismiss":

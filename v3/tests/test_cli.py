@@ -108,6 +108,24 @@ class CliTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_cli("confirm-suggested", out=lambda s: None)
 
+    def test_publish_approved_publishes_only_an_already_approved_release(self):
+        from maawa_v3.release import approve, build_candidate
+        from helpers import add_validated, publishable_source
+        src = publishable_source("demo")
+        yaml = YAML.replace("license: {status: pending_review}\n    publishable: false",
+                            "license: {status: cleared, reviewed_by: me, reviewed_on: '2026-12-12'}\n    publishable: true")
+        open(self.registry, "w").write(yaml)
+        add_validated(self.db, "demo", [("1", {"event_date": "2026-01-05", "governorate": "Jenin", "measures": {}})])
+        rel = build_candidate(self.db, {"demo": src}, actor="t", release_id="r_cli")
+        buf = []
+        self.assertEqual(self.run_cli("publish-approved", out=buf.append), 1)          # nothing approved yet: refuse
+        self.assertEqual(self.db.releases.find_one({"release_id": "r_cli"})["state"], "CANDIDATE")
+        approve(self.db, "r_cli", actor="t", confirm="r_cli")
+        buf = []
+        self.assertEqual(self.run_cli("publish-approved", out=buf.append), 0)
+        self.assertEqual(self.db.releases.find_one({"release_id": "r_cli"})["state"], "PUBLISHED")
+        self.assertIn("r_cli", "\n".join(buf))
+
     def test_status_reports_counts_by_state(self):
         self.run_cli("discover", out=lambda s: None)
         buf = []
