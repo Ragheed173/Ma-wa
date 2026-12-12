@@ -42,7 +42,7 @@ Open questions that need a person: the actual license terms of each source; whet
 
 ## 4. Decisions still open
 
-LLM provider and budget · private raw storage provider · whether V3 stays on a branch of this shared repository or moves to its own. See plan section 16.
+Private raw storage provider (LLM decided: Gemini free primary, Groq free fallback, $0 budget; Groq data terms still to read) · whether V3 stays on a branch of this shared repository or moves to its own. See plan section 16.
 
 ## 5. Next steps
 

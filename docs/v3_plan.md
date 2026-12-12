@@ -211,7 +211,23 @@ Quarantine is a property of individual **records** (invalid, out of scope, confl
 | **Column mapping suggestions** | For a new or changed table, proposes a mapping from source columns to Ma'wa fields, with a confidence and the sample values it based this on | Never applies a mapping itself; a person confirms in `MAPPING_REQUIRED` | 30 labeled datasets (existing sources plus Wave 2), measure field-level accuracy; target ≥ 90% top-1 before it's shown to reviewers |
 | **Report triage and extraction** | For ReliefWeb/NGO reports (Arabic and English): relevance to the target area, category, and candidate dates/places/counts **each with a verbatim quote and page number** | Never creates records directly; never fills missing values; never infers coordinates | 50 labeled reports; measure precision/recall per field; any extraction without a matching quote is discarded automatically |
 
-Safeguards: documents are untrusted input and are passed as data, never as instructions; the model has no tools that write to the database or fetch URLs; outputs must match a JSON schema or are rejected; every call is logged with input hash, prompt version and output. The LLM provider is chosen in Phase 0 (cost and Arabic quality).
+Safeguards: documents are untrusted input and are passed as data, never as instructions; the model has no tools that write to the database or fetch URLs; outputs must match a JSON schema or are rejected; every call is logged with input hash, prompt version and output. 
+
+**LLM providers (decided 12 December 2026; budget is $0):**
+
+| Role | Provider | Use |
+|---|---|---|
+| Primary | Google Gemini API, free tier | Cleared public documents only |
+| Fallback | Groq, free tier | Same restriction; used when Gemini is rate-limited or unavailable |
+
+Rules:
+
+- **Only data from sources with `license.status: cleared` may be sent to either provider.** `private_only`, `pending_review` and `blocked` data is never sent. The code checks the registry before every call and refuses otherwise.
+- **Gemini's free tier lets Google use submitted content to improve its products** and allows human review, per Google's terms (re-read the current terms before first use). Enabling Cloud Billing on the project changes this to the paid-tier terms; do not do it by accident, and do not rely on it either way.
+- Groq's data-use terms are **not yet verified**: read them before the first call.
+- Free-tier limits change often. Calls go through one small provider interface (`complete(prompt, schema) -> JSON`) so a provider can be replaced by editing one file. Retry with backoff, then fall back, then fail closed: no AI result means the reviewer maps columns by hand.
+- Arabic quality of both providers is **unmeasured**. The 30-dataset and 50-report evaluation sets decide whether each job is shown to the reviewer at all.
+- API keys live only in GitHub Actions secrets and local environment variables, never in Git.
 
 ---
 
@@ -280,7 +296,7 @@ Sizes: **S** ≈ under 15 hours, **M** ≈ 15–40, **L** ≈ 40+. These are gue
 
 - Run the V2 runbook from a fresh clone on your machine; run the 23 Playwright tests; record results in [v3_phase0.md](v3_phase0.md).
 - Fill in `config/sources.yaml` for each Wave 1 source: verify access method and license, set `license.status`, record reviewer and date.
-- Choose the LLM provider and the private storage option.
+- Choose the private storage option. (LLM providers are decided: Gemini primary, Groq fallback; see section 8. Read Groq's data terms.)
 
 **Done when:** the fresh rebuild matches the documented V1/V2 counts; 62/62 tests pass; every Wave 1 source has a recorded license decision.
 
@@ -385,7 +401,7 @@ Listed so they're not lost, and so it's clear they're out of scope for `v3.0.0`:
 |---|---|
 | License status for each Wave 1 and Wave 2 source | Phase 0 / Phase 4 |
 | Replace the Save Al Makhrour copy with the OCHA original? | Phase 0 |
-| LLM provider and monthly budget | Phase 0 |
+| ~~LLM provider and budget~~ — decided: Gemini free (primary), Groq free (fallback), $0 | Done |
 | Private storage provider | Phase 0 |
 | Keep V3 on a branch of the shared repository, or move it to its own repository (recommended once Phase 1 works, since the shared one holds the team's course work and history) | Before Phase 1 |
 | Whether Phase 7 (Kafka/Spark) is worth doing at all | After Phase 6 |
