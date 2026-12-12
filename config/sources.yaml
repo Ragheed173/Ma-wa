@@ -25,10 +25,10 @@ sources:
     identity_fields: [event_date, governorate, description]
     required: [event_date]
     license:
-      status: pending_review
-      terms: "Campaign copy of OCHA data; redistribution terms not established (docs/sources.md)"
-      reviewed_by: null
-      reviewed_on: null
+      status: private_only
+      terms: "ochaopt.org Terms of Use (a): personal, non-commercial use only; no resale, redistribution or derivative works. UN Copyright page: all rights reserved. Read 2026-12-12."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
     publishable: false
     note: "Prefer the OCHA original if it can be fetched; keep this copy as the V1/V2 reference."
 
