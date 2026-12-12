@@ -10,6 +10,8 @@ permissions:
 concurrency: v3-discovery
 jobs:
   discover:
+    # Inert until the owner sets the repository variable V3_DISCOVERY_ENABLED=true (after adding the secrets below).
+    if: ${{ vars.V3_DISCOVERY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
