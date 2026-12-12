@@ -55,9 +55,8 @@ sources:
     name: Insecurity Insight - thematic datasets (food, water, health care)
     publisher: Insecurity Insight
     wave: 1
-    adapter: ckan
-    endpoint: https://data.humdata.org
-    dataset_id: null                 # resource IDs are pinned in scripts/part5_stage.py; copy here in Phase 1
+    adapter: manual                  # no separate dataset: these themes are resources of the HDX dataset covered by ii-protection-in-danger
+    endpoint: null
     category: [food, water, health]
     record_identity: "SiND source ID"
     identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
@@ -123,7 +122,7 @@ sources:
     name: Administrative boundaries (governorate level)
     publisher: null                  # see scripts/fetch_governorate_boundaries.py for the source V1 uses
     wave: 1
-    adapter: file_url
+    adapter: manual                  # geometry, not tabular; the map uses v3/maawa_v3/web/public/west-bank.json (copied from V1)
     endpoint: null
     category: boundaries
     record_identity: "governorate code"
@@ -136,7 +135,7 @@ sources:
 
   # ---------------- Wave 2 candidates (access + license NOT verified) ----------------
   - { id: unrwa-situation-reports, name: "UNRWA situation reports (West Bank camps)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
-  - { id: who-opt-health-attacks,  name: "WHO oPt - attacks on health care",          wave: 2, adapter: ckan,      endpoint: null, category: health,  license: { status: pending_review }, publishable: false }
+  - { id: who-opt-health-attacks,  name: "WHO oPt - attacks on health care",          wave: 2, adapter: manual,    endpoint: null, category: health,  license: { status: pending_review }, publishable: false }
   - { id: oPt-clusters,            name: "Protection / Shelter / WASH clusters (oPt)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
   - { id: wfp-fao-food-security,   name: "WFP / FAO food security indicators",         wave: 2, adapter: ckan,      endpoint: null, category: food,    license: { status: pending_review }, publishable: false }
   - { id: pcbs-population,         name: "PCBS population by locality",                wave: 2, adapter: manual,    endpoint: null, category: population, license: { status: pending_review }, publishable: false }
