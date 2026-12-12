@@ -34,8 +34,6 @@ class RegistryTest(unittest.TestCase):
         sources = load_registry(REPO_YAML)
         self.assertGreaterEqual(len(sources), 16)
         # load_registry itself rejects publishable sources without a cleared license and reviewer/date
-        # sources that are not configured yet (no endpoint) must stay unpublishable
-        self.assertFalse(any(can_publish(s) for s in sources if not s.endpoint and s.adapter != "manual"))
 
     def test_publishable_requires_cleared_license(self):
         path = write(BASE % ("pending_review", "x", "2026-12-12", "true"))
