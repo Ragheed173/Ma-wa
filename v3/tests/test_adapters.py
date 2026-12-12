@@ -81,6 +81,25 @@ class AdapterTest(unittest.TestCase):
             "https://www.ochaopt.org/content/humanitarian-situation-update-352-west-bank",
             "https://www.ochaopt.org/content/humanitarian-situation-update-353-west-bank"])
 
+    def test_repository_ocha_entry_keeps_reports_and_drops_navigation_and_news(self):
+        import os
+        from maawa_v3.registry import load_registry
+        yaml_path = os.path.join(os.path.dirname(__file__), "..", "..", "config", "sources.yaml")
+        src = next(s for s in load_registry(yaml_path) if s.id == "ocha-humanitarian-situation-updates")
+        base = "https://www.ochaopt.org"
+        page = """<html><body>
+<a href="#main-content">Skip to main content</a><a href="/about-us">About Us</a><a href="/data">Data</a>
+<a href="/he">עברית</a><a href="/page/contacts">Contact us</a><a href="/page/privacy">Privacy Notice</a>
+<a href="/content/humanitarian-situation-report-3-december-2026">Humanitarian Situation Report</a>
+<a href="/content/reported-impact-snapshot-gaza-strip-2-december-2026">Snapshot</a>
+<a href="/content/un-relief-chief-urges-security-council-action">News story</a>
+<a href="/content/helping-children-in-the-west-bank-catch-up-on-learning">Story</a>
+</body></html>"""
+        items = discover_items(src, FakeFetcher({src.endpoint: ok(page)}))
+        self.assertEqual([i.url for i in items], [
+            base + "/content/humanitarian-situation-report-3-december-2026",
+            base + "/content/reported-impact-snapshot-gaza-strip-2-december-2026"])
+
     def test_manual_source_yields_nothing_automatically(self):
         self.assertEqual(discover_items(make_source(adapter="manual", endpoint=None), FakeFetcher({})), [])
 

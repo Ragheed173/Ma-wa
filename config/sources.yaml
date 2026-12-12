@@ -93,6 +93,7 @@ sources:
     wave: 1
     adapter: page_watch              # reliefweb to be evaluated in Phase 0 checklist
     endpoint: https://www.ochaopt.org/
+    link_pattern: '/content/(humanitarian-situation-report|reported-impact-snapshot)'   # situation reports only; skips menus, footer and news stories
     category: reports
     record_identity: "publisher + URL + publication date (+ SHA-256 of extracted text)"
     license:
