@@ -1,0 +1,100 @@
+"""Command line entry point: python -m maawa_v3 <command>. Used by the scheduled discovery job and for local runs."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from . import audit
+from .discovery import run_discovery
+from .fetch import HttpFetcher
+from .netguard import allowed_hosts_for
+from .notifications import notify, notify_discovery_summary
+from .registry import load_registry
+from .staging import StagingError, stage_snapshot
+
+DEFAULT_REGISTRY = os.path.join(os.path.dirname(__file__), "..", "..", "config", "sources.yaml")
+
+
+def _store_from_env(env=os.environ):
+    if env.get("R2_ENDPOINT_URL"):
+        from .storage import s3_store_from_env
+
+        return s3_store_from_env(env)
+    from .storage import LocalRawStore
+
+    return LocalRawStore(env.get("V3_RAW_DIR") or os.path.expanduser("~/maawa-raw"))
+
+
+def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=None) -> int:
+    parser = argparse.ArgumentParser(prog="maawa_v3")
+    parser.add_argument("--registry", default=DEFAULT_REGISTRY)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("discover", "stage", "status"):
+        sub.add_parser(name)
+    cu = sub.add_parser("create-user")
+    cu.add_argument("username")
+    cu.add_argument("--role", choices=["admin", "reviewer"], required=True)
+    args = parser.parse_args(argv)
+
+    sources = load_registry(args.registry)
+    if db is None:
+        from .db import ensure_indexes, get_db
+
+        db = get_db()
+        ensure_indexes(db)
+    store = store or _store_from_env()
+
+    if args.command == "discover":
+        if fetcher is None:
+            hosts = sorted({h for s in sources for h in allowed_hosts_for(s)})
+            fetcher = HttpFetcher(hosts)
+        summary = run_discovery(sources, fetcher, store, db)
+        notify_discovery_summary(db, summary)
+        out(json.dumps(summary, sort_keys=True))
+        return 0
+
+    if args.command == "stage":
+        by_id = {s.id: s for s in sources}
+        results = []
+        for snap in list(db.snapshots.find({"state": {"$in": ["DISCOVERED", "STAGED"]}})):
+            src = by_id.get(snap["source_id"])
+            if src is None:
+                continue
+            try:
+                res = stage_snapshot(db, store, src, snap["_id"])
+            except StagingError as exc:
+                res = {"status": "error", "error": str(exc)}
+            if res["status"] == "mapping_required":
+                notify(db, "mapping_required", f"{src.id}: new or changed schema needs a mapping")
+            elif res["status"] == "failed":
+                notify(db, "validation_failed", f"{src.id}: {res['error']}", severity="error")
+            results.append({"source_id": src.id, "status": res["status"]})
+        out(json.dumps(results, sort_keys=True))
+        return 0
+
+    if args.command == "create-user":
+        import getpass
+
+        from .users import create_user
+
+        password = (password_fn or (lambda: getpass.getpass("Password (min 12 chars): ")))()
+        if db.users.find_one({"username": args.username.lower()}):
+            raise SystemExit(f"user {args.username} already exists")
+        create_user(db, args.username, password, args.role)
+        audit.log(db, "cli", "user.created", args.username.lower(), {"role": args.role})
+        out(f"created {args.role} {args.username.lower()}")
+        return 0
+
+    if args.command == "status":
+        states: dict = {}
+        for s in db.snapshots.find({}):
+            states[s["state"]] = states.get(s["state"], 0) + 1
+        out(json.dumps({"snapshots_by_state": states, "checked_at": audit.utcnow()}, sort_keys=True))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,23 @@
+name: V3 tests
+on:
+  pull_request:
+    paths: ["v3/**", "config/**", ".github/workflows/v3-*.yml"]
+  push:
+    branches: [main]
+    paths: ["v3/**", "config/**"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements.txt -r v3/requirements.txt pip-audit
+      - name: V3 unit tests
+        run: PYTHONPATH=v3:v3/tests python -m unittest discover -s v3/tests -v
+      - name: V2 Python tests still pass
+        run: python -m unittest discover -s tests -p "test_part5*.py"
+      - name: Dependency audit
+        run: pip-audit -r v3/requirements.txt

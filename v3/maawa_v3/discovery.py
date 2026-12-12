@@ -11,6 +11,7 @@ from .fetch import FetchError
 from .filetypes import FileTypeError, detect_type
 from .netguard import GuardError
 from .registry import can_publish
+from .robots import RobotsChecker
 from .storage import sha256_hex
 
 REFUSED = "unavailable"
@@ -35,7 +36,7 @@ def _set_status(db, source_id, availability, now, detail=None, changed=False):
     db.source_status.update_one({"source_id": source_id}, {"$set": update}, upsert=True)
 
 
-def _check_source(source, fetcher, store, db, now, summary):
+def _check_source(source, fetcher, store, db, now, summary, robots=None):
     allow_html = source.adapter == "page_watch" or bool(source.get("accept_html"))
     try:
         items = discover_items(source, fetcher)
@@ -53,6 +54,9 @@ def _check_source(source, fetcher, store, db, now, summary):
             headers["If-None-Match"] = prev["etag"]
         if prev and prev.get("last_modified"):
             headers["If-Modified-Since"] = prev["last_modified"]
+        if robots is not None and not robots.allowed(found.url):
+            problem = f"disallowed by robots.txt: {found.url}"
+            continue
         try:
             resp = fetcher.get(found.url, headers)
         except (FetchError, GuardError) as exc:
@@ -94,12 +98,14 @@ def run_discovery(sources, fetcher, store, db, now: str | None = None) -> dict:
     now = now or audit.utcnow()
     summary = {"started": now, "sources_checked": 0, "new_snapshots": 0, "unchanged": 0,
                "unavailable": 0, "rejected": 0}
+    robots = RobotsChecker(fetcher)
     for source in sources:
         if source.adapter == "manual":
             continue
         summary["sources_checked"] += 1
         try:
-            _check_source(source, fetcher, store, db, now, summary)
+            crawl = source.adapter in ("file_url", "page_watch")
+            _check_source(source, fetcher, store, db, now, summary, robots if crawl else None)
         except Exception as exc:  # one source must never stop the run; fail closed for that source
             summary["unavailable"] += 1
             _set_status(db, source.id, REFUSED, now, f"unexpected error: {type(exc).__name__}")

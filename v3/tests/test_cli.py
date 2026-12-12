@@ -1,0 +1,79 @@
+import json
+import os
+import tempfile
+import unittest
+
+import mongomock
+
+from maawa_v3.cli import main
+from maawa_v3.storage import LocalRawStore
+from helpers import FakeFetcher, ok
+
+YAML = """
+version: 1
+sources:
+  - id: demo
+    name: Demo
+    wave: 1
+    adapter: file_url
+    endpoint: https://example.org/d.csv
+    category: demolitions
+    identity_fields: [record_id]
+    license: {status: pending_review}
+    publishable: false
+"""
+
+
+class CliTest(unittest.TestCase):
+    def setUp(self):
+        self.db = mongomock.MongoClient().maawa_v3
+        self.store = LocalRawStore(tempfile.mkdtemp(prefix="maawa-raw-"))
+        f = tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False)
+        f.write(YAML)
+        f.close()
+        self.registry = f.name
+        self.fetcher = FakeFetcher({"https://example.org/d.csv": ok("id,date\n1,2026-01-01\n")})
+
+    def run_cli(self, *argv, out=None):
+        return main(["--registry", self.registry, *argv], db=self.db, store=self.store, fetcher=self.fetcher, out=out)
+
+
+    def test_discover_prints_summary_and_creates_notification(self):
+        buf = []
+        code = self.run_cli("discover", out=buf.append)
+        self.assertEqual(code, 0)
+        summary = json.loads(buf[0])
+        self.assertEqual(summary["new_snapshots"], 1)
+        self.assertEqual(self.db.notifications.count_documents({"kind": "new_dataset_discovered"}), 1)
+
+    def test_stage_all_moves_discovered_snapshots_to_mapping_required(self):
+        self.run_cli("discover", out=lambda s: None)
+        buf = []
+        self.assertEqual(self.run_cli("stage", out=buf.append), 0)
+        self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")
+        self.assertEqual(self.db.notifications.count_documents({"kind": "mapping_required"}), 1)
+
+    def test_status_reports_counts_by_state(self):
+        self.run_cli("discover", out=lambda s: None)
+        buf = []
+        self.run_cli("status", out=buf.append)
+        self.assertEqual(json.loads(buf[0])["snapshots_by_state"], {"DISCOVERED": 1})
+
+    def test_create_user_hashes_password_and_refuses_duplicates(self):
+        code = main(["--registry", self.registry, "create-user", "alice", "--role", "reviewer"], db=self.db,
+                    store=self.store, fetcher=self.fetcher, out=lambda s: None, password_fn=lambda: "a long enough password")
+        self.assertEqual(code, 0)
+        doc = self.db.users.find_one({"username": "alice"})
+        self.assertEqual(doc["role"], "reviewer")
+        self.assertNotIn("a long enough password", str(doc))
+        with self.assertRaises(SystemExit):
+            main(["--registry", self.registry, "create-user", "alice", "--role", "admin"], db=self.db, store=self.store,
+                 fetcher=self.fetcher, out=lambda s: None, password_fn=lambda: "a long enough password")
+
+    def test_unknown_command_exits_nonzero(self):
+        with self.assertRaises(SystemExit):
+            self.run_cli("bogus")
+
+
+if __name__ == "__main__":
+    unittest.main()

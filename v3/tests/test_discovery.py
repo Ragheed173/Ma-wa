@@ -58,7 +58,8 @@ class DiscoveryTest(unittest.TestCase):
         self.run_once(FakeFetcher({URL: ok(CSV1, etag='"v1"', last_modified="Mon, 01 Jan 2026 00:00:00 GMT")}))
         f = FakeFetcher({URL: Response(304, {}, b"")})
         summary = self.run_once(f)
-        self.assertEqual(f.requests[0][1].get("If-None-Match"), '"v1"')
+        data_requests = [r for r in f.requests if not r[0].endswith("/robots.txt")]
+        self.assertEqual(data_requests[0][1].get("If-None-Match"), '"v1"')
         self.assertEqual(summary["unchanged"], 1)
         self.assertEqual(self.db.source_status.find_one({"source_id": "s1"})["availability"], "available")
 
@@ -67,7 +68,7 @@ class DiscoveryTest(unittest.TestCase):
             f = FakeFetcher({URL: Response(status, {}, b"")})
             summary = self.run_once(f)
             self.assertEqual(summary["unavailable"], 1, status)
-            self.assertEqual(len(f.requests), 1)
+            self.assertEqual(len([r for r in f.requests if not r[0].endswith("/robots.txt")]), 1, "no retry around a refusal")
         self.assertEqual(self.db.snapshots.count_documents({}), 0)
         self.assertEqual(self.db.source_status.find_one({"source_id": "s1"})["availability"], "unavailable")
 

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<h1>Activity</h1>
+<h2>Notifications</h2>
+<ul>{% for n in notes %}<li>[{{ n.category }}] {{ n.title }} <small>{{ n.at }}</small>
+{% if not n.read %}<form method="post" action="{{ url_for('read_note', nid=n._id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Mark read</button></form>{% endif %}</li>{% endfor %}</ul>
+<h2>Audit log</h2>
+<table><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th></tr>
+{% for e in log %}<tr><td>{{ e.at }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td>{{ e.target }}</td></tr>{% endfor %}</table>
+{% endblock %}

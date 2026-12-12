@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<h1>Release {{ rel.release_id }}</h1><p>State: <strong>{{ rel.state }}</strong> · built {{ rel.created_at }} by {{ rel.created_by }}</p>
+{% for row in rows %}
+<section class="card"><h2>{{ row.input.source_id }}{% if row.input.carried_forward %} <small>(carried forward, unchanged)</small>{% endif %}</h2>
+<p>Rights: <strong>{{ row.source.license_status if row.source else 'unknown' }}</strong> · output rows: {{ row.output.count }}</p>
+{% if row.report %}
+<p>Quality (valid share): {{ row.report.quality_score }} · valid {{ row.report.stats.valid }} · quarantined {{ row.report.quarantined_total }} · duplicates {{ row.report.stats.duplicates }} · conflicts {{ row.report.stats.conflicts }}</p>
+<p>Changes vs previous version: added {{ row.report.diff.counts.added }}, changed {{ row.report.diff.counts.changed }}, missing {{ row.report.diff.counts.missing }} (not confirmed deletions), unchanged {{ row.report.diff.counts.unchanged }}</p>
+{% if row.report.quarantined %}<details><summary>Quarantined rows</summary><ul>{% for q in row.report.quarantined[:50] %}<li>row {{ q.source_row }}: {{ q.reason }}</li>{% endfor %}</ul></details>{% endif %}
+{% endif %}</section>{% endfor %}
+{% if rel.excluded %}<h2>Not included (stay private)</h2><ul>{% for e in rel.excluded %}<li>{{ e.source_id }}: {{ e.reason }}</li>{% endfor %}</ul>{% endif %}
+{% if rel.state == 'CANDIDATE' %}
+<h2>Approve</h2><form method="post" action="{{ url_for('approve_route', release_id=rel.release_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>Type the release id to confirm <input name="confirm" required></label><label>Comment <input name="comment"></label><button>Approve</button></form>
+{% endif %}
+{% if rel.state in ('CANDIDATE', 'APPROVED') %}
+<h2>Reject</h2><form method="post" action="{{ url_for('reject_route', release_id=rel.release_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>Reason <input name="reason" required></label><button>Reject</button></form>{% endif %}
+{% if rel.state == 'APPROVED' and session.role == 'admin' %}
+<h2>Publish</h2><form method="post" action="{{ url_for('publish_route', release_id=rel.release_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Publish this release</button></form>{% endif %}
+{% endblock %}
