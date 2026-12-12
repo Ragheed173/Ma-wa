@@ -102,6 +102,13 @@ class DiscoveryTest(unittest.TestCase):
         self.run_once(f, [self.src, other])
         self.assertEqual(self.db.snapshots.count_documents({}), 2)
 
+    def test_manual_sources_are_not_checked_and_drop_a_stale_status_from_an_older_setup(self):
+        src = make_source(id="m2", adapter="manual", endpoint=None)
+        self.db.source_status.insert_one({"source_id": "m2", "availability": "unavailable", "detail": "old config error"})
+        summary = self.run_once(FakeFetcher({}), [src])
+        self.assertEqual(summary["sources_checked"], 0)
+        self.assertEqual(self.db.source_status.count_documents({"source_id": "m2"}), 0)
+
     def test_manual_ingest_records_manual_provenance(self):
         src = make_source(id="m1", adapter="manual", endpoint=None)
         snap = ingest_manual(src, "report.xlsx", xlsx_bytes(), self.store, self.db, actor="me", now="2026-12-12T00:00:00Z")

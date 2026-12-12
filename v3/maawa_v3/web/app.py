@@ -148,9 +148,10 @@ def create_app(db, sources: dict, store, secret_key: str, secure_cookies: bool =
     @app.get("/admin/inbox")
     @auth()
     def inbox():
-        snaps = list(db.snapshots.find({"state": {"$in": ["DISCOVERED", "STAGED", "MAPPING_REQUIRED", "VALIDATED", "FAILED"]}})
-                     .sort("discovered_at", -1).limit(200))
-        return render_template("inbox.html", snaps=snaps, sources=list(sources.values()))
+        show_all = request.args.get("all") == "1"
+        states = ["DISCOVERED", "MAPPING_REQUIRED", "VALIDATED", "FAILED"] + (["STAGED"] if show_all else [])
+        snaps = list(db.snapshots.find({"state": {"$in": states}}).sort("discovered_at", -1).limit(200))
+        return render_template("inbox.html", snaps=snaps, sources=list(sources.values()), show_all=show_all)
 
     @app.post("/admin/upload")
     @auth("admin")

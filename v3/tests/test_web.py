@@ -181,6 +181,18 @@ class WorkflowTest(WebBase):
         self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")
         self.assertIn("mapping", good.get_data(as_text=True).lower())
 
+    def test_inbox_hides_already_staged_documents_unless_all_is_requested(self):
+        self.login()
+        base = {"source_id": "src-p", "file_type": "html", "discovered_at": "2026-12-12T00:00:00Z", "url": "x", "sha256": "0" * 64}
+        self.db.snapshots.insert_one({**base, "title": "Contact Us (noise)", "state": "STAGED", "sha256": "1" * 64})
+        self.db.snapshots.insert_one({**base, "title": "Needs mapping file", "state": "MAPPING_REQUIRED", "file_type": "xlsx", "sha256": "2" * 64})
+        page = self.client.get("/admin/inbox").get_data(as_text=True)
+        self.assertIn("Needs mapping file", page)
+        self.assertNotIn("Contact Us (noise)", page)
+        self.assertIn("/admin/inbox?all=1", page)
+        full = self.client.get("/admin/inbox?all=1").get_data(as_text=True)
+        self.assertIn("Contact Us (noise)", full)
+
     def test_unknown_source_upload_is_refused(self):
         self.login()
         tok = self.token(path="/admin/inbox")

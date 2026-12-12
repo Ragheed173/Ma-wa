@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block body %}
 <h1>Inbox</h1>
+<p class="note">{% if show_all %}Showing everything. <a href="{{ url_for('inbox') }}">Show only files that need attention</a>{% else %}Showing files that need attention. <a href="{{ url_for('inbox', all=1) }}">Show all, including already-staged documents</a>{% endif %}</p>
 <table><tr><th>Source</th><th>File</th><th>State</th><th>Type</th><th>Discovered</th><th></th></tr>
 {% for s in snaps %}<tr><td>{{ s.source_id }}</td><td>{{ s.title or s.url }}</td><td>{{ s.state }}</td><td>{{ s.file_type }}</td><td>{{ s.discovered_at }}</td>
 <td>{% if s.state == 'MAPPING_REQUIRED' %}<a href="{{ url_for('mapping_page', sid=s._id) }}">Map columns</a>{% endif %}{% if s.error %}{{ s.error }}{% endif %}</td></tr>

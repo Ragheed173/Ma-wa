@@ -101,6 +101,7 @@ def run_discovery(sources, fetcher, store, db, now: str | None = None) -> dict:
     robots = RobotsChecker(fetcher)
     for source in sources:
         if source.adapter == "manual":
+            db.source_status.delete_one({"source_id": source.id})  # never auto-checked; drop a stale status from an older setup
             continue
         summary["sources_checked"] += 1
         try:
