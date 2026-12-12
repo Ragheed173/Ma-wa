@@ -21,7 +21,9 @@ sources:
     endpoint: https://savealmak.org/data/demolition-data.xlsx
     cross_check: https://www.ochaopt.org/data/demolition
     category: demolitions
-    record_identity: null            # to define in Phase 2 (composite key, collisions reported)
+    record_identity: "date + governorate + incident description (no ID column in the file; collisions are reported, never merged)"
+    identity_fields: [event_date, governorate, description]
+    required: [event_date]
     license:
       status: pending_review
       terms: "Campaign copy of OCHA data; redistribution terms not established (docs/sources.md)"
