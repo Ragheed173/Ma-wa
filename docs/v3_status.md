@@ -29,7 +29,7 @@ npm install --no-save playwright && v3/tests/e2e/run.sh                 # map br
   parameters and both LLM request/response shapes follow my knowledge of the documented APIs and are **unverified**; model
   names are never guessed (`GEMINI_MODEL`, `GROQ_MODEL`).
 * **No live MongoDB.** Tests use `mongomock`. Run once against a real `maawa_v3` database (Atlas M0) and check the indexes.
-* **Wave 1 `identity_fields` are not configured** for demolitions, UNOSAT, boundaries and the OCHA reports (add them in
+* **`identity_fields` are configured only for the three sources whose ID is documented** (Insecurity Insight x2, IDMC; taken from `docs/data_dictionary.md`, not checked against the real files). Demolitions, UNOSAT, boundaries and the OCHA reports have none yet (add them in
   `config/sources.yaml` once you've decided each source's record identity; discovery works without them, staging fails closed).
   License status for every source is still `pending_review`: **nothing can be published until you review and set it.**
 * **Phase 0 and the fresh-clone rebuild** of V1/V2 and the 23 Playwright tests still need your machine and data.

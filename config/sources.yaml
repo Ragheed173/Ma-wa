@@ -39,6 +39,8 @@ sources:
     dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
     category: protection
     record_identity: "SiND source ID"
+    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    required: [event_date]
     license:
       status: pending_review
       terms: "Project proposal states CC BY-SA; version and attribution/share-alike terms unverified"
@@ -55,6 +57,8 @@ sources:
     dataset_id: null                 # resource IDs are pinned in scripts/part5_stage.py; copy here in Phase 1
     category: [food, water, health]
     record_identity: "SiND source ID"
+    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    required: [event_date]
     license:
       status: pending_review
       terms: unverified
@@ -70,7 +74,9 @@ sources:
     endpoint: https://data.humdata.org
     dataset_id: a641dda7-9b19-4103-b811-76a3963d29d2
     category: displacement
-    record_identity: null
+    record_identity: "IDMC record ID"
+    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    required: [event_date]
     license:
       status: pending_review
       terms: "Project proposal states CC BY-IGO; unverified"
