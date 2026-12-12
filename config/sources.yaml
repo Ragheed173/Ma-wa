@@ -1,0 +1,138 @@
+# Ma'wa V3 source registry (Phase 0 draft)
+#
+# Rules for this file:
+#  - Only facts already documented in docs/sources.md are filled in. Anything not yet checked is null.
+#  - Nothing here is publishable until license.status is "cleared" (or "cleared_aggregates_only"
+#    for aggregate outputs) AND a named person has filled reviewed_by / reviewed_on.
+#  - Wave 2/3 entries are candidates only: endpoints are intentionally null until someone verifies them.
+#
+# license.status: pending_review | cleared | cleared_aggregates_only | private_only | blocked
+# adapter:        ckan | reliefweb | file_url | page_watch | manual
+
+version: 1
+sources:
+
+  # ---------------- Wave 1: sources already used by V1 / V2 ----------------
+  - id: ocha-demolitions-via-savealmak
+    name: OCHA demolition data (copy hosted by Save Al Makhrour)
+    publisher: OCHA oPt (copy: Save Al Makhrour)
+    wave: 1
+    adapter: file_url
+    endpoint: https://savealmak.org/data/demolition-data.xlsx
+    cross_check: https://www.ochaopt.org/data/demolition
+    category: demolitions
+    record_identity: null            # to define in Phase 2 (composite key, collisions reported)
+    license:
+      status: pending_review
+      terms: "Campaign copy of OCHA data; redistribution terms not established (docs/sources.md)"
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+    note: "Prefer the OCHA original if it can be fetched; keep this copy as the V1/V2 reference."
+
+  - id: ii-protection-in-danger
+    name: Insecurity Insight - Protection in Danger incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    category: protection
+    record_identity: "SiND source ID"
+    license:
+      status: pending_review
+      terms: "Project proposal states CC BY-SA; version and attribution/share-alike terms unverified"
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+
+  - id: ii-thematic-food-water-health
+    name: Insecurity Insight - thematic datasets (food, water, health care)
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: null                 # resource IDs are pinned in scripts/part5_stage.py; copy here in Phase 1
+    category: [food, water, health]
+    record_identity: "SiND source ID"
+    license:
+      status: pending_review
+      terms: unverified
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+
+  - id: idmc-idu-events
+    name: IDMC - Internal Displacement Updates (IDU) events, State of Palestine
+    publisher: IDMC
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: a641dda7-9b19-4103-b811-76a3963d29d2
+    category: displacement
+    record_identity: null
+    license:
+      status: pending_review
+      terms: "Project proposal states CC BY-IGO; unverified"
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+
+  - id: ocha-humanitarian-situation-updates
+    name: OCHA Humanitarian Situation Updates (West Bank)
+    publisher: OCHA oPt
+    wave: 1
+    adapter: page_watch              # reliefweb to be evaluated in Phase 0 checklist
+    endpoint: https://www.ochaopt.org/
+    category: reports
+    record_identity: "publisher + URL + publication date (+ SHA-256 of extracted text)"
+    license:
+      status: pending_review
+      terms: "Check terms before distributing full extracted text or HTML (docs/sources.md)"
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+    note: "Manual OCHA scope review is still open (README)."
+
+  - id: unosat-camp-damage
+    name: UNOSAT satellite damage assessments (camp level)
+    publisher: UNOSAT / UNITAR
+    wave: 1
+    adapter: manual                  # V2 uses a manually verified transcription (docs/part5_unosat.md)
+    endpoint: null
+    category: damage
+    record_identity: "product ID + camp"
+    license:
+      status: pending_review
+      terms: unverified
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+
+  - id: cod-ab-boundaries
+    name: Administrative boundaries (governorate level)
+    publisher: null                  # see scripts/fetch_governorate_boundaries.py for the source V1 uses
+    wave: 1
+    adapter: file_url
+    endpoint: null
+    category: boundaries
+    record_identity: "governorate code"
+    license:
+      status: pending_review
+      terms: unverified
+      reviewed_by: null
+      reviewed_on: null
+    publishable: false
+
+  # ---------------- Wave 2 candidates (access + license NOT verified) ----------------
+  - { id: unrwa-situation-reports, name: "UNRWA situation reports (West Bank camps)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
+  - { id: who-opt-health-attacks,  name: "WHO oPt - attacks on health care",          wave: 2, adapter: ckan,      endpoint: null, category: health,  license: { status: pending_review }, publishable: false }
+  - { id: oPt-clusters,            name: "Protection / Shelter / WASH clusters (oPt)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
+  - { id: wfp-fao-food-security,   name: "WFP / FAO food security indicators",         wave: 2, adapter: ckan,      endpoint: null, category: food,    license: { status: pending_review }, publishable: false }
+  - { id: pcbs-population,         name: "PCBS population by locality",                wave: 2, adapter: manual,    endpoint: null, category: population, license: { status: pending_review }, publishable: false }
+
+  # ---------------- Wave 3 candidates (manual / restricted) ----------------
+  - { id: btselem,        name: "B'Tselem statistics",                 wave: 3, adapter: page_watch, endpoint: null, category: demolitions, license: { status: pending_review }, publishable: false }
+  - { id: peace-now,      name: "Peace Now",                           wave: 3, adapter: page_watch, endpoint: null, category: reports,     license: { status: pending_review }, publishable: false }
+  - { id: hr-ngo-reports, name: "Al-Haq / Al Mezan / PCHR reports",    wave: 3, adapter: reliefweb,  endpoint: null, category: reports,     license: { status: pending_review }, publishable: false }
+  - { id: acled,          name: "ACLED (registration required)",       wave: 3, adapter: manual,     endpoint: null, category: events,      license: { status: pending_review, terms: "Redistribution restricted; expect private_only or aggregates only" }, publishable: false }
