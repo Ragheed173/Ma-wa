@@ -1,3 +1,4 @@
+import { atlasAr } from './atlasLocale';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 type Language = 'en'|'ar';
 const ar: Record<string,string> = {
@@ -240,5 +241,5 @@ export function useLocale(){return useContext(Context);}
 export function LocaleProvider({children}:{children:ReactNode}){
  const [lang,setLang]=useState<Language>(()=>{try{return localStorage.getItem('maawa-language')==='ar'?'ar':'en';}catch{return 'en';}});
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.translate=false;try{localStorage.setItem('maawa-language',lang);}catch{/* storage unavailable */}},[lang]);
- return <Context.Provider value={{lang,setLang,t:key=>lang==='ar'?(ar[key]??key):key}}>{children}</Context.Provider>;
+ return <Context.Provider value={{lang,setLang,t:key=>lang==='ar'?(atlasAr[key]??ar[key]??key):key}}>{children}</Context.Provider>;
 }
