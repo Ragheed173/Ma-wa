@@ -38,6 +38,12 @@ def _check_header(cols):
     return cleaned
 
 
+def _is_hxl_row(values) -> bool:
+    """HXL files carry a row of #hashtags right under the header; it is metadata, not a record."""
+    cells = [str(v).strip() for v in values if v is not None and str(v).strip() != ""]
+    return bool(cells) and all(c.startswith("#") for c in cells)
+
+
 def _read_csv(data: bytes, max_rows: int) -> Table:
     text = _decode(data)
     try:
@@ -47,6 +53,7 @@ def _read_csv(data: bytes, max_rows: int) -> Table:
     reader = csv.reader(io.StringIO(text), dialect)
     header = None
     rows = []
+    seen_data = False
     for rec in reader:
         if header is None:
             if not any((c or "").strip() for c in rec):
@@ -55,6 +62,10 @@ def _read_csv(data: bytes, max_rows: int) -> Table:
             continue
         if not any((c or "").strip() for c in rec):
             continue
+        if not rows and not seen_data and _is_hxl_row(rec):
+            seen_data = True
+            continue
+        seen_data = True
         if len(rows) >= max_rows:
             raise TabularError(f"file has more than {max_rows} rows")
         rows.append({h: (rec[i].strip() if i < len(rec) else "") for i, h in enumerate(header)})
@@ -70,6 +81,7 @@ def _read_xlsx(data: bytes, max_rows: int) -> Table:
     ws = wb.worksheets[0]
     header = None
     rows = []
+    seen_data = False
     for rec in ws.iter_rows(values_only=True):
         if not any(c is not None and str(c).strip() != "" for c in rec):
             continue
@@ -77,6 +89,10 @@ def _read_xlsx(data: bytes, max_rows: int) -> Table:
             header = _check_header(rec)
             width = len(header)
             continue
+        if not seen_data:
+            seen_data = True
+            if _is_hxl_row(rec):
+                continue
         if len(rows) >= max_rows:
             raise TabularError(f"file has more than {max_rows} rows")
         rows.append({h: (rec[i] if i < len(rec) else None) for i, h in enumerate(header)})

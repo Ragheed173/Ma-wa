@@ -37,6 +37,19 @@ class TabularTest(unittest.TestCase):
         self.assertEqual(t.columns, ["id", "n"])
         self.assertEqual(t.rows, [{"id": 1, "n": 5}, {"id": 2, "n": 7}])
 
+    def test_hxl_hashtag_row_right_after_the_header_is_dropped_in_csv_and_xlsx(self):
+        csv_bytes = b"Date,Admin 1,Count\n#date,#adm1 +name,#affected\n2026-01-01,West Bank,3\n"
+        t = read_table(csv_bytes, "csv")
+        self.assertEqual(t.rows, [{"Date": "2026-01-01", "Admin 1": "West Bank", "Count": "3"}])
+        x = read_table(make_xlsx([["Date", "Count"], ["#date", "#affected +num"], ["2026-01-01", 3]]), "xlsx")
+        self.assertEqual(x.rows, [{"Date": "2026-01-01", "Count": 3}])
+
+    def test_a_value_starting_with_hash_in_a_normal_row_is_kept(self):
+        t = read_table(b"id,note\n1,#tag\n2,ok\n", "csv")
+        self.assertEqual(len(t.rows), 2)
+        t2 = read_table(b"id,note\n#1,tag\n2,ok\n", "csv")   # only a first row where every non-empty cell is a hashtag is HXL
+        self.assertEqual(len(t2.rows), 2)
+
     def test_reads_json_list_and_data_wrapper(self):
         a = read_table(json.dumps([{"a": 1}, {"a": 2, "b": 3}]).encode(), "json")
         self.assertEqual(a.columns, ["a", "b"])
