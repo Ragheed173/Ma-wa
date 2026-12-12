@@ -80,10 +80,31 @@ flowchart TD
 | Component | Where |
 |---|---|
 | Discovery and staging jobs | GitHub Actions scheduled workflow (daily), plus local runs |
-| Raw files | Private S3-compatible bucket on a free tier (for example Cloudflare R2 or Backblaze B2) — verify current limits — or local storage outside the repository during development |
+| Raw files | Cloudflare R2 private bucket (free tier; see below), with a local weekly copy |
 | Database | MongoDB Atlas, new `maawa_v3` database with its own least-privilege users |
 | API and frontend | Existing Render service; V3 routes behind a feature flag until the first release is approved |
 | Kafka and Spark | Optional; local Docker Compose, as in V1/V2 |
+
+### Private raw storage: Cloudflare R2 (decided 12 December 2026)
+
+Raw files are the source of truth: `maawa_v3` can be rebuilt from them plus the code, so they're backed up separately from the database.
+
+**Free tier (as published around October 2026, verify before relying on it):** 10 GB-month Standard storage, 1 million Class A and 10 million Class B operations per month, free egress. It doesn't apply to Infrequent Access storage, so use Standard only. Whether signup needs a payment card is **not verified**: check when creating the account. If it does and you don't want that, fall back to Backblaze B2 (first 10 GB free; free downloads up to 3x stored data). Only the storage client's endpoint and keys change, since both speak the S3 API.
+
+| Setting | Value |
+|---|---|
+| Bucket | One private bucket, e.g. `maawa-v3-raw`; public access and public `r2.dev` URL stay **off** |
+| Object key | `raw/<source_id>/<sha256>` (content-addressed: identical files are stored once, an existing key is never overwritten) |
+| Metadata | Stored in `snapshots` (Mongo), not in the object: source URL, retrieval time, size, content type |
+| Credentials | An R2 API token **scoped to this one bucket** (object read/write only), saved as GitHub Actions secrets and local environment variables; never in Git |
+| Access | Only the discovery/staging jobs and the release builder read or write it. The public site and API never serve raw files |
+| Client | One small module speaking the S3 API (`put(key, bytes)`, `get(key)`, `exists(key)`), so the provider is replaceable |
+| Backup | Weekly copy of the bucket to a local folder outside the repository (or an external disk). The Atlas free tier keeps few snapshots, so don't depend on it |
+| Hygiene | Verify the SHA-256 after every download and again after every read; a mismatch fails closed |
+| Rights | Files from sources that aren't `cleared` are stored (private use) but flagged `publishable: false` and never leave the bucket except to your own jobs. They aren't sent to Gemini or Groq |
+| Limits | A job checks usage monthly and warns at 70% of the free storage and operations; at 90% it stops new downloads rather than risk charges |
+
+Development before the bucket exists: the same client writes to a local directory outside the repository.
 
 ---
 
@@ -296,7 +317,7 @@ Sizes: **S** ≈ under 15 hours, **M** ≈ 15–40, **L** ≈ 40+. These are gue
 
 - Run the V2 runbook from a fresh clone on your machine; run the 23 Playwright tests; record results in [v3_phase0.md](v3_phase0.md).
 - Fill in `config/sources.yaml` for each Wave 1 source: verify access method and license, set `license.status`, record reviewer and date.
-- Choose the private storage option. (LLM providers are decided: Gemini primary, Groq fallback; see section 8. Read Groq's data terms.)
+- Create the Cloudflare R2 account, the private bucket and the bucket-scoped token (check whether signup requires a card). LLM providers and storage are decided: Gemini primary, Groq fallback (section 8; read Groq's data terms), R2 for raw files (section 3).
 
 **Done when:** the fresh rebuild matches the documented V1/V2 counts; 62/62 tests pass; every Wave 1 source has a recorded license decision.
 
@@ -402,6 +423,6 @@ Listed so they're not lost, and so it's clear they're out of scope for `v3.0.0`:
 | License status for each Wave 1 and Wave 2 source | Phase 0 / Phase 4 |
 | Replace the Save Al Makhrour copy with the OCHA original? | Phase 0 |
 | ~~LLM provider and budget~~ — decided: Gemini free (primary), Groq free (fallback), $0 | Done |
-| Private storage provider | Phase 0 |
+| ~~Private storage provider~~ — decided: Cloudflare R2 (Backblaze B2 as fallback) | Done |
 | Keep V3 on a branch of the shared repository, or move it to its own repository (recommended once Phase 1 works, since the shared one holds the team's course work and history) | Before Phase 1 |
 | Whether Phase 7 (Kafka/Spark) is worth doing at all | After Phase 6 |
