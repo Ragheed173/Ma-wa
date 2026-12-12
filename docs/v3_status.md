@@ -46,8 +46,10 @@ The whole chain ran on real data: discover → stage → confirm mapping → val
 
 ## Not done or not verified (be honest about these)
 
-* **`idmc-idu-events`:** HDX answers HTTP 202 to the direct download URL; V3 deliberately does not work around refusals.
-  V2 downloads the same file with `requests`, so the difference is probably headers or an HDX bot rule. Not diagnosed.
+* **`idmc-idu-events`:** HDX answered HTTP 202 ("accepted, not ready") to the direct download URL on the first real run.
+  The fetcher now polls a 202 up to 3 times (honouring `Retry-After`, at most 15 s each) and otherwise reports the source as
+  unavailable; 401/403/429 are still never worked around. **Unverified against the real host:** if it still reports 202 after
+  this change, the host is probably applying a bot rule, and the file should be uploaded manually from the Inbox instead.
 * **Six sources still unconfigured:** `wfp-fao-food-security` (HDX has WFP food *prices*, not clearly what is wanted),
   `btselem` and `peace-now` (no verified page URL), three ReliefWeb sources (need a registered `RELIEFWEB_APPNAME`; the request
   parameters are unverified). `who-opt-health-attacks`, `cod-ab-boundaries`, `ii-thematic-food-water-health` are `manual`.
