@@ -2,18 +2,29 @@ import { useLocale, LocaleProvider } from './locale';
 import Geography from './Geography';
 import {Pipeline, Sources} from './Research';
 import Advanced from './Advanced';
+import AtlasV2 from './AtlasV2';
 import { useState, useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { getAnalytics, formatCount, type Count, type MonthRange, type Overview, type Governorate, type Camp } from './api';
-const sections = [ ['overview','Overview'], ['governorates','Governorates'], ['camps','Camp protection'], ['demolition-timeline','Demolition timeline'], ['protection-timeline','Protection timeline'], ['context','Source coverage'], ['minhash','MinHash LSH'], ['cms','Count-Min Sketch'], ['hll','HyperLogLog'], ['methodology','Methodology'], ['pipeline','Pipeline architecture'], ['sources','Data sources'] ] as const;
+const legacySections = [ ['overview','Overview'], ['governorates','Governorates'], ['camps','Camp protection'], ['demolition-timeline','Demolition timeline'], ['protection-timeline','Protection timeline'], ['context','Source coverage'], ['minhash','MinHash LSH'], ['cms','Count-Min Sketch'], ['hll','HyperLogLog'], ['methodology','Methodology'], ['pipeline','Pipeline architecture'], ['sources','Data sources'] ] as const;
 
+// V2 data are a private local research snapshot. Production builds retain V1 only.
+const v2Enabled = import.meta.env.DEV;
+const v2Sections = [['v2-overview','Expansion overview'],['v2-thematic','Thematic analysis'],['v2-damage','Satellite damage'],['v2-reports','OCHA publications'],['v2-algorithms','V1 / V2 comparison']] as const;
+const sections = [...legacySections, ...(v2Enabled ? v2Sections : [])];
 const navigation = [
-  { title: 'Explore', links: sections.slice(0, 3) },
-  { title: 'Time & coverage', links: sections.slice(3, 6) },
-  { title: 'Algorithm evaluation', links: sections.slice(6, 9) },
-  { title: 'Research', links: sections.slice(9) },
+  { title: 'Explore', links: legacySections.slice(0, 3) },
+  { title: 'Time & coverage', links: legacySections.slice(3, 6) },
+  { title: 'Algorithm evaluation', links: legacySections.slice(6, 9) },
+  ...(v2Enabled ? [{ title: 'Research expansion', links: v2Sections }] : []),
+  { title: 'Research', links: legacySections.slice(9) },
 ];
 const pageDetails: Record<string, {title:string; description:string; category:string}> = {
+  'v2-overview': {title:'Research expansion',description:'Explore complementary thematic records, satellite assessments and humanitarian publications.',category:'Research expansion'},
+  'v2-thematic': {title:'Thematic analysis',description:'Study additional publisher identifiers across food, water and health systems.',category:'Research expansion'},
+  'v2-damage': {title:'Satellite damage',description:'Compare preliminary UNOSAT assessments across three refugee camps.',category:'Research expansion'},
+  'v2-reports': {title:'OCHA publications',description:'Explore narrative candidates by publication date, not incident date.',category:'Research expansion'},
+  'v2-algorithms': {title:'V1 / V2 comparison',description:'Compare probabilistic methods with exact references on expanded text data.',category:'Research expansion'},
   overview: {title:'Displacement overview', description:'Demolition records and protection indicators from separate humanitarian data sources.', category:'Explore'},
   governorates: {title:'Governorate comparison', description:'Compare recorded displacement across the covered governorates. These are not camp-level totals.', category:'Explore'},
   camps: {title:'Camp protection', description:'Protection report indicators for Jenin, Tulkarm and Nur Shams, kept separate from demolition measures.', category:'Explore'},
@@ -68,6 +79,7 @@ function Workspace() {
   const queryClient = useQueryClient();
   const [active,setActive]=useState(selectedSection);
   const page = pageDetails[active];
+  const isV2 = v2Enabled && active.startsWith('v2-');
   const summaryPage = ['overview','governorates','camps'].includes(active);
   const showMonthFilter = summaryPage || active==='context';
   useEffect(()=>{window.scrollTo(0,0);},[active]);
@@ -88,6 +100,7 @@ function Workspace() {
   function refresh(){void queryClient.invalidateQueries();}
   return (
     <div className={`shell notranslate${collapsed?' sidebar-collapsed':''}`} translate="no" lang={lang} dir={lang==='ar'?'rtl':'ltr'}>
+      <a className="atlas-skip" href="#workspace" onClick={e=>{e.preventDefault();document.getElementById('workspace')?.focus();}}>{t('Skip to main content')}</a>
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 20 20 7 34 20v14H6V20Z" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"/><path d="M14 34V24h12v10M12 19h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg></div><div><b>Ma’wa <span lang="ar">مأوى</span></b><small>{t("DISPLACEMENT ANALYTICS")}</small></div></div>
         <button type="button" className="secondary sidebar-toggle" aria-label={t(collapsed?'Expand navigation':'Collapse navigation')} aria-expanded={!collapsed} aria-controls="workspace-navigation" onClick={()=>setCollapsed(v=>!v)}><span aria-hidden="true">☰</span><span className="sidebar-toggle-label">{t(collapsed?'Expand navigation':'Collapse navigation')}</span></button>
@@ -99,9 +112,10 @@ function Workspace() {
         </nav>
         <div className="side-footer"><small>{t("RESEARCH PROJECT")}</small><p>{t("An-Najah National University")}<br/>{t("Big Data Engineering")}</p></div>
       </aside>
-      <main id="workspace">
+      <main id="workspace" tabIndex={-1}>
         <div className="topbar"><span>{t('Research workspace')} / {t(page.category)} / {t(sections.find(([id])=>id===active)?.[1]??'')}</span><div className="workspace-actions"><button type="button" className="secondary theme-toggle" aria-label={t(dark?'Switch to light mode':'Switch to dark mode')} onClick={()=>setDark(v=>!v)}>{t(dark?'Light mode':'Dark mode')}</button><button type="button" className="secondary language-toggle" onClick={()=>setLang(lang==='en'?'ar':'en')} aria-label={lang==='en'?'Switch to Arabic':'Switch to English'}>{lang==='en'?'العربية':'English'}</button><button className="secondary" onClick={refresh} disabled={fetching}>{t(fetching?'Refreshing…':'Refresh data')}</button></div></div>
-        <header className="hero"><div><span className="eyebrow">{t("WEST BANK · HISTORICAL DATA")}</span><h1>{t(page.title)}</h1><p>{t(page.description)}</p></div><span className="snapshot"><i/> {t("Historical snapshot")}</span></header>
+        <header className="hero"><div><span className="eyebrow">{t("WEST BANK · HISTORICAL DATA")}</span><h1>{t(page.title)}</h1><p>{t(page.description)}</p></div><span className="snapshot"><i/> {t(isV2?"Private research snapshot":"Historical snapshot")}</span></header>
+        {v2Enabled&&active==='overview'&&<a className="atlas-bridge" href="#v2-overview"><span className="atlas-bridge-index">02 / V2</span><span><strong>{t('Explore the expanded research atlas')}</strong><small>{t('Thematic evidence, satellite assessments and algorithm comparisons.')}</small></span><span className="atlas-bridge-arrow" aria-hidden="true">↗</span></a>}
         {showMonthFilter&&<form className="filter" onSubmit={apply}><label>{t("From month")}<input type="month" value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{t("To month")}<input type="month" value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label><button type="submit" className="primary">{t("Apply filters")}</button><button type="button" className="secondary" onClick={reset}>{t("Reset")}</button><span className="range-label">{range.from||range.to?`${range.from||t('Earliest')} — ${range.to||t('Latest')}`:t('All available months')}</span>{filterError&&<p className="filter-error" role="alert">{t(filterError)}</p>}</form>}
         {summaryPage&&<>
           {pending && !failed && <div className="notice" role="status">{t("Loading analytical data…")}</div>}{failed && <div className="notice error" role="alert"><h2>{t("Unable to load dashboard")}</h2><p>{failed.error?.message}</p><button className="secondary" onClick={refresh}>{t("Try again")}</button></div>}
@@ -115,6 +129,7 @@ function Workspace() {
           </>}
         </>}
         <Advanced range={range} active={active}/>
+        {isV2&&<AtlasV2 active={active}/>}
         {active==='methodology'&&<Methodology/>}
         {active==='pipeline'&&<Pipeline/>}
         {active==='sources'&&<Sources/>}
