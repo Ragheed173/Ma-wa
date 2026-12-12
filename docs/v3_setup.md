@@ -63,14 +63,14 @@ ReliefWeb بيطلب **اسم تطبيق مسجّل (appname)**. ادخل على
 ```bash
 git fetch origin claude/pensive-davinci-0ezqem && git checkout claude/pensive-davinci-0ezqem
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r v3/requirements.txt
+pip install -r v3/requirements.txt
 
 export PYTHONPATH=v3
 export MONGO_V3_URI='...'                 # من الخطوة 1
 export V3_RAW_DIR="$HOME/maawa-raw"       # أو متغيرات R2 من الخطوة 2
 # (اختياري) GEMINI_*, GROQ_*, RELIEFWEB_APPNAME
 
-PYTHONPATH=v3:v3/tests python -m unittest discover -s v3/tests    # لازم تنجح كلها
+(cd v3 && python -m unittest discover -s tests)                   # لازم تنجح كلها (181 اختبار)
 python -m maawa_v3 create-user YOURNAME --role admin               # بيسأل عن كلمة السر (12 حرف على الأقل)
 python -m maawa_v3 discover
 python -m maawa_v3 stage            # أو: stage --ai
