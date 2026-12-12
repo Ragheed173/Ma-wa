@@ -6,3 +6,4 @@ mongomock>=4.1
 Flask>=3.0
 beautifulsoup4>=4.12
 openpyxl>=3.1
+gunicorn>=22.0
