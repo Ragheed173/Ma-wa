@@ -34,3 +34,9 @@ runtime/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# V3 local raw storage and secrets must never be committed (repository is public)
+maawa-raw/
+v3-raw/
+*.pem
+__pycache__/

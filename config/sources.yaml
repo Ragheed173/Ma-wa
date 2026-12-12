@@ -15,7 +15,7 @@ sources:
   # ---------------- Wave 1: sources already used by V1 / V2 ----------------
   - id: ocha-demolitions-via-savealmak
     name: OCHA demolition data (copy hosted by Save Al Makhrour)
-    publisher: OCHA oPt (copy: Save Al Makhrour)
+    publisher: "OCHA oPt (copy: Save Al Makhrour)"
     wave: 1
     adapter: file_url
     endpoint: https://savealmak.org/data/demolition-data.xlsx
