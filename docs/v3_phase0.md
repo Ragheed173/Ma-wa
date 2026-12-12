@@ -42,7 +42,7 @@ Open questions that need a person: the actual license terms of each source; whet
 
 ## 4. Decisions still open
 
-Decided: LLM = Gemini free (primary) + Groq free (fallback), raw storage = Cloudflare R2, $0 budget. Still to do: read Groq's data terms; create the R2 account/bucket and check whether it needs a card. Still open: whether V3 stays on a branch of this shared repository or moves to its own. See plan section 16.
+Decided: LLM = Gemini free (primary) + Groq free (fallback), raw storage = Cloudflare R2, $0 budget. Still to do: read Groq's data terms; create the R2 account/bucket and check whether it needs a card. Repository: decided, V3 stays in this repository (new paths only; see plan section 3a). Still open: when V3 may be merged to `main`. See plan section 16.
 
 ## 5. Next steps
 

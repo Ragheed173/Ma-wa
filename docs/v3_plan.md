@@ -17,7 +17,7 @@ V3 is **not** part of the An-Najah course submission and has no deadline. It is 
 - **Ship in thin slices.** Each phase ends with something that works on its own, so stopping after any phase leaves a usable system.
 - **Kafka/Spark are optional and last.** They were in the plan mainly to serve the course; without it they're the most expensive part for the least gain (see section 7).
 - **Licensing matters more, not less.** Under the course the data was a private research snapshot. As an independent public project, publishing third-party data without checked terms is a real risk. The "no terms, no publication" rule stays absolute.
-- **The V1/V2 repository is shared with teammates.** V3 work stays on its own branch and its own database/routes so it never changes what the team submitted. Splitting V3 into its own repository later is possible and recommended once it has its own identity (see section 16).
+- **V3 lives in the same repository as V1/V2 (decided 12 December 2026).** The repository is public and shared with teammates, and `main` is what the course submission and the hosted V1 site are built from. So V3 follows the rules in section 3a.
 
 Effort estimate (rough, part-time): the core (phases 0–6, without the optional Kafka/Spark phase) is about 150–250 hours. Treat that as a guess, not a commitment.
 
@@ -84,6 +84,23 @@ flowchart TD
 | Database | MongoDB Atlas, new `maawa_v3` database with its own least-privilege users |
 | API and frontend | Existing Render service; V3 routes behind a feature flag until the first release is approved |
 | Kafka and Spark | Optional; local Docker Compose, as in V1/V2 |
+
+### 3a. Working in the shared public repository
+
+Facts checked on 12 December 2026: the repository is **public**; the default branch is `main`; `render.yaml` deploys `main` (so every push to `main` can redeploy the public V1 site); there are no GitHub Actions workflows yet.
+
+| Rule | Why |
+|---|---|
+| New code goes in **new paths only**: `v3/` (code), `config/`, `docs/v3_*`. Existing V1/V2 files (`backend/`, `frontend/`, `spark/`, `kafka/`, `preprocessing/`, `scripts/`, `tests/`) aren't edited, except the additive, flag-gated V3 routes in Phase 4 | The 62 tests and the deployed V1 stay untouched |
+| Develop on a branch; merge to `main` by pull request, only after the 62 tests pass | `main` is what Render deploys |
+| **Don't merge anything to `main` until the course submission/grading is finished**, or until you've confirmed with your teammates | The course may evaluate `main`; V3 is independent, but changes to it aren't yours alone to make |
+| Scheduled GitHub Actions run **only from the default branch** (`main`), so the daily discovery workflow can't run on a feature branch. Until V3 can be merged, run discovery manually or from a local scheduler (cron / Task Scheduler) | A platform rule: workflows with a `schedule` trigger are read from the default branch |
+| Before the first merge to `main`, check Render: a push triggers a rebuild of the same V1 site (a short restart). If you want to avoid even that, add a build filter so only changes under `backend/` and `frontend/` redeploy | Public site stays stable |
+| **Nothing private is ever committed**: no raw data, no API keys, no bucket tokens, no `.env`. Anyone can read this repository, its history and its forks | Public repository |
+| `config/sources.yaml` and the docs are public by design: keep license notes factual and don't record anything about people or private arrangements | Public repository |
+| Add a `.gitignore` entry for the local raw-storage folder and any `.env` files before the first discovery run | Prevents accidents |
+| Standard GitHub-hosted Actions runners are free for public repositories (verify the current terms) | $0 budget |
+| Optional later: move V3 to its own repository when it has its own identity; the new-paths rule makes that a simple copy | Keeps the option open |
 
 ### Private raw storage: Cloudflare R2 (decided 12 December 2026)
 
@@ -326,7 +343,7 @@ Sizes: **S** ≈ under 15 hours, **M** ≈ 15–40, **L** ≈ 40+. These are gue
 - Registry loader and validation (a source can't be `publishable` without a cleared license).
 - Adapters: `ckan`, `reliefweb`, `file_url`, `manual`.
 - Download, SHA-256, size/type checks, private storage, `snapshots` records.
-- Daily GitHub Actions workflow writing a discovery summary.
+- Daily GitHub Actions workflow writing a discovery summary. It only runs on schedule once it's on `main` (section 3a); until then, run it manually or locally.
 
 **Done when:** the daily job runs for 5 consecutive days; Wave 1 sources are detected; re-running on unchanged sources creates no new snapshot; a deliberately changed file creates exactly one.
 
@@ -424,5 +441,6 @@ Listed so they're not lost, and so it's clear they're out of scope for `v3.0.0`:
 | Replace the Save Al Makhrour copy with the OCHA original? | Phase 0 |
 | ~~LLM provider and budget~~ — decided: Gemini free (primary), Groq free (fallback), $0 | Done |
 | ~~Private storage provider~~ — decided: Cloudflare R2 (Backblaze B2 as fallback) | Done |
-| Keep V3 on a branch of the shared repository, or move it to its own repository (recommended once Phase 1 works, since the shared one holds the team's course work and history) | Before Phase 1 |
+| ~~Repository~~ — decided: same repository, new paths only, rules in section 3a | Done |
+| When to merge V3 to `main` (after course grading / teammates' agreement) | Before the first scheduled workflow |
 | Whether Phase 7 (Kafka/Spark) is worth doing at all | After Phase 6 |
