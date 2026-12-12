@@ -1,6 +1,6 @@
 # Ma'wa V3 — Multi-Source Verified Update Platform
 
-**Status:** proposed plan, 12 December 2026. Replaces the earlier "V3 Master Development Plan" draft.
+**Status:** proposed plan, revised 12 December 2026 for a **solo side project**. Replaces the earlier "V3 Master Development Plan" draft.
 **Goal in one line:** find new humanitarian data from many sources, stage it privately, let a human approve exactly what will be published, and publish it as a versioned release that can be rolled back.
 
 ```
@@ -9,18 +9,32 @@ Discover -> Stage -> Validate -> Build candidate release -> Human review -> Publ
 
 ---
 
+## 0. Scope: a solo side project, separate from the course
+
+V3 is **not** part of the An-Najah course submission and has no deadline. It is built by one person, so the plan is shaped by that:
+
+- **One builder, one admin account.** No per-person owners, no two-person review rule.
+- **Ship in thin slices.** Each phase ends with something that works on its own, so stopping after any phase leaves a usable system.
+- **Kafka/Spark are optional and last.** They were in the plan mainly to serve the course; without it they're the most expensive part for the least gain (see section 7).
+- **Licensing matters more, not less.** Under the course the data was a private research snapshot. As an independent public project, publishing third-party data without checked terms is a real risk. The "no terms, no publication" rule stays absolute.
+- **The V1/V2 repository is shared with teammates.** V3 work stays on its own branch and its own database/routes so it never changes what the team submitted. Splitting V3 into its own repository later is possible and recommended once it has its own identity (see section 16).
+
+Effort estimate (rough, part-time): the core (phases 0–6, without the optional Kafka/Spark phase) is about 150–250 hours. Treat that as a guess, not a commitment.
+
+---
+
 ## 1. What changed from the earlier draft
 
 | Earlier draft | This plan | Why |
 |---|---|---|
-| Fixed list of six sources | **Source registry**: any source can be added as configuration plus one of a few generic adapters | Lets the team collect from many sources without new code for each one |
+| Fixed list of six sources | **Source registry**: any source can be added as configuration plus one of a few generic adapters | Lets you collect from many sources without new code for each one |
 | 17 lifecycle states, two approval gates | 9 states, **one** approval gate | The reviewer approves the processed release candidate, i.e. exactly what will be published |
-| 13 Kafka topics, streaming for every new file | Python batch builds releases; Kafka/Spark kept as a **reconciliation path** that must produce identical outputs | The data volume (thousands of rows a month) doesn't need streaming; agreement between the two paths is a real, testable Big Data result |
+| 13 Kafka topics, streaming for every new file | Python batch builds releases; Kafka/Spark become an **optional last phase** (independent cross-check) | The data volume (thousands of rows a month) doesn't need streaming, and without the course there's no requirement for it |
 | Licensing review deferred until cloud deployment | **Licensing review comes first**, per source, enforced by the registry | A source without cleared terms can't be published, so it's checked before any work is built on it |
 | 22 MongoDB collections | 8 collections in `maawa_v3` | Only what the workflow uses |
 | AI across ten capabilities | AI for two jobs, each with a labeled evaluation set | Measurable instead of "looked right in the demo" |
 | "Live Humanitarian Map" | **Verified Update Map** with a visible "data as of" date | Updates are human-approved and periodic, not real time |
-| No dates, owners or acceptance criteria | Every phase has an owner, a duration and acceptance checks | So the team knows when a phase is done |
+| No dates, owners or acceptance criteria | Every phase has a size estimate and a "done when" check | You know when a phase is finished and can stop after any of them |
 
 Kept from the earlier draft, unchanged: never invent values, coordinates or incidents; keep original location precision; never add different measures into one total; similar reports are candidates, not confirmed duplicates; V1 and V2 are preserved; approval is bound to exact fingerprints; human approval before any publication.
 
@@ -51,7 +65,7 @@ flowchart TD
   IN --> ST[Staging: schema profile, mapping, normalization]
   ST --> VA[Validation and diff against current release]
   VA --> CB[Candidate release build - Python batch]
-  CB -. reconciliation .-> KS[Kafka replay + Spark batch/streaming]
+  CB -. optional cross-check .-> KS[Kafka replay + Spark batch/streaming]
   KS -. must match .-> CB
   CB --> RV[Review page: diff, quality report, rights status]
   RV -->|approve| PUB[Publish: move current_release pointer]
@@ -69,7 +83,7 @@ flowchart TD
 | Raw files | Private S3-compatible bucket on a free tier (for example Cloudflare R2 or Backblaze B2) — verify current limits — or local storage outside the repository during development |
 | Database | MongoDB Atlas, new `maawa_v3` database with its own least-privilege users |
 | API and frontend | Existing Render service; V3 routes behind a feature flag until the first release is approved |
-| Kafka and Spark | Local Docker Compose, as in V1/V2 |
+| Kafka and Spark | Optional; local Docker Compose, as in V1/V2 |
 
 ---
 
@@ -85,7 +99,7 @@ The user requirement is data from as many sources as possible, not only the ones
 | `reliefweb` | ReliefWeb API: reports, situation reports and assessments from hundreds of UN agencies and NGOs | New documents matching country/theme/date filters. Check the current API access terms (an app name is required) |
 | `file_url` | A stable URL to a CSV/XLSX/JSON file (for example the current Save Al Makhrour workbook) | HTTP `ETag` / `Last-Modified`, then SHA-256 |
 | `page_watch` | A publisher page that lists reports or data files with no API | New links matching a pattern on an allowed page; only downloads files under the same publisher's domain |
-| `manual` | Files the team obtains by authorized manual download or by agreement with a publisher | Uploaded through the admin page; recorded as `manual` provenance |
+| `manual` | Files you obtain by authorized manual download or by agreement with a publisher | Uploaded through the admin page; recorded as `manual` provenance |
 
 Adapters never bypass logins, CAPTCHAs, rate limits, `robots.txt` or paywalls. A `202`, `401`, `403` or challenge response is recorded as `unavailable`, not retried around.
 
@@ -106,14 +120,13 @@ record_identity: "SiND Event ID"   # how one record is recognized across release
 license: { name: "CC BY-SA 4.0 (to verify)", status: pending_review, attribution: "...", reviewed_by: null, reviewed_on: null }
 publishable: false               # becomes true only after license review
 check_every: 1d
-owner: Ibrahim
 ```
 
 `license.status` is one of `pending_review`, `cleared`, `cleared_aggregates_only`, `private_only`, `blocked`. The release builder refuses any record from a source that isn't `cleared` or (for aggregate outputs only) `cleared_aggregates_only`.
 
 ### 4.3 Candidate source catalog
 
-A starting list to evaluate in Phase 0. **Every access method and license entry below is unverified**; Phase 0 confirms each one. Sources are added in waves so the team never has more unreviewed sources than it can handle.
+A starting list to evaluate in Phase 0. **Every access method and license entry below is unverified**; Phase 0 confirms each one. Sources are added in waves so you never have more unreviewed sources than one person can handle.
 
 | Source | Data | Likely access | Wave |
 |---|---|---|---|
@@ -183,11 +196,11 @@ Quarantine is a property of individual **records** (invalid, out of scope, confl
 
 ---
 
-## 7. Processing: batch build and Kafka/Spark reconciliation
+## 7. Processing
 
-- **Primary path:** a Python batch job builds every candidate release from normalized, validated inputs. It is deterministic: the same inputs produce byte-identical outputs.
-- **Reconciliation path:** the same inputs are replayed through Kafka (one V3 topic per category, `maawa.v3.<category>`) into Spark batch and Structured Streaming, reusing the V1/V2 patterns. Acceptance requires the Spark outputs to match the Python outputs exactly. This keeps the course's Big Data components meaningful: they independently verify every release.
-- **Probabilistic algorithms** (MinHash LSH, Count-Min Sketch, HyperLogLog) run on each candidate release, with exact baselines and recorded error, parameters, runtime and sketch size. They're presented as methods evaluated against exact answers, which is what they are at this data size.
+- **Primary path:** a Python batch job builds every candidate release from normalized, validated inputs. It is deterministic: the same inputs produce byte-identical outputs. This is all that is needed to publish.
+- **Probabilistic algorithms** (MinHash LSH, Count-Min Sketch, HyperLogLog) run on each candidate release, with exact baselines and recorded error, parameters, runtime and sketch size. At this data size exact counting is cheap, so these are shown as methods evaluated against exact answers, which is what they are. They stay because they already exist in V2 and are cheap to rerun.
+- **Optional cross-check (last phase):** replay the same inputs through Kafka (`maawa.v3.<category>`) into Spark and require identical outputs. Worth doing only if you want an independent verification of releases or want to keep the streaming skills alive; skipping it doesn't affect any other phase.
 
 ---
 
@@ -212,7 +225,7 @@ One small authenticated area, not a command center:
 4. **Releases** — history, current pointer, rollback button (admin only).
 5. **Activity** — audit log and in-app notifications.
 
-Roles: `admin` (everything, including rollback and license status) and `reviewer` (review, approve/reject, mapping). Two accounts minimum; a person can't approve a release that contains a mapping they created alone.
+Roles: a single `admin` account to start. A `reviewer` role (review, approve/reject, mapping; no rollback or license edits) is added only if someone else ever joins. Because there's no second pair of eyes, approval needs a typed confirmation of the release ID and re-verifies every hash at publish time.
 
 ---
 
@@ -261,77 +274,73 @@ Plus the versioned release collections and the `current_release` pointer. Indexe
 
 ## 13. Phases
 
-Durations assume four people working part-time and are estimates — adjust to the course deadline. Owners follow the V1 workstreams and can be reassigned.
+Sizes: **S** ≈ under 15 hours, **M** ≈ 15–40, **L** ≈ 40+. These are guesses. Each phase leaves a working system; you can stop after any of them.
 
-### Phase 0 — Baseline and rights (week 1) · owner: Ragheed, all
+### Phase 0 — Baseline and rights · S
 
-- Fresh-clone rebuild of V1 and V2 from the documented runbooks; record the results.
-- Rerun all 62 existing tests.
-- Create `config/sources.yaml` with Wave 1 and Wave 2 candidates; verify access method and license for each; mark `license.status`.
+- Run the V2 runbook from a fresh clone on your machine; run the 23 Playwright tests; record results in [v3_phase0.md](v3_phase0.md).
+- Fill in `config/sources.yaml` for each Wave 1 source: verify access method and license, set `license.status`, record reviewer and date.
 - Choose the LLM provider and the private storage option.
-- Tag the current main as the V2 baseline (if not already tagged).
 
-**Done when:** fresh-clone rebuild matches the published V1 figures and the documented V2 counts; 62/62 tests pass; every Wave 1 source has a recorded license decision.
+**Done when:** the fresh rebuild matches the documented V1/V2 counts; 62/62 tests pass; every Wave 1 source has a recorded license decision.
 
-### Phase 1 — Registry, adapters and discovery (weeks 2–3) · owner: Ibrahim
+### Phase 1 — Registry, adapters and daily discovery · M
 
-- `sources` registry loader and validation.
-- Adapters: `ckan`, `reliefweb`, `file_url`, `manual` (`page_watch` in Phase 5).
+- Registry loader and validation (a source can't be `publishable` without a cleared license).
+- Adapters: `ckan`, `reliefweb`, `file_url`, `manual`.
 - Download, SHA-256, size/type checks, private storage, `snapshots` records.
-- Daily GitHub Actions workflow running discovery and writing a discovery summary.
+- Daily GitHub Actions workflow writing a discovery summary.
 
-**Done when:** the daily job runs for 5 consecutive days; Wave 1 sources are all detected; re-running on unchanged sources creates no new snapshots; a deliberately changed file creates exactly one.
+**Done when:** the daily job runs for 5 consecutive days; Wave 1 sources are detected; re-running on unchanged sources creates no new snapshot; a deliberately changed file creates exactly one.
 
-### Phase 2 — Staging, mapping, validation and diff (weeks 3–5) · owner: Ibrahim, Fathi
+### Phase 2 — Staging, mapping, validation and diff · L
 
 - Schema profiling and fingerprinting; `MAPPING_REQUIRED` for unknown or changed schemas.
-- Normalizers for each Wave 1 source (reusing the existing `preprocessing/` and `scripts/part5_*` logic).
+- Normalizers for each Wave 1 source, reusing `preprocessing/` and `scripts/part5_*`.
 - Validation rules, quarantine, record-identity diff, conflict detection.
 
 **Done when:** each Wave 1 source stages and validates end to end; synthetic tests cover added/changed/missing/conflicting/quarantined records and a schema change that must stop the pipeline.
 
-### Phase 3 — Candidate releases, review and publication (weeks 5–7) · owner: Fathi, Nada
+### Phase 3 — Releases, review and publication · L
 
 - Python release builder writing versioned collections.
-- Admin pages: Sources, Inbox, Review, Releases, Activity; authentication and the two roles.
+- Admin pages (Sources, Inbox, Review, Releases, Activity), login, single admin account.
 - Approval bound to hashes; publish by pointer update; rollback.
-- In-app notifications; optional daily email digest from the GitHub Actions job.
+- In-app notifications; optional daily email summary from the Actions job.
 
-**Done when:** first V3 release (Wave 1 rebuild) matches V1/V2 published figures; approve, reject, publish and rollback each pass an automated test; tampering with an input after approval blocks publication.
+**Done when:** the first V3 release (Wave 1 rebuild) matches V1/V2 figures; approve, reject, publish and rollback each pass an automated test; tampering with an input after approval blocks publication.
 
-### Phase 4 — Kafka/Spark reconciliation and algorithms (weeks 6–8) · owner: Ragheed
+*Milestone:* after Phase 3 you have a working "discover → review → publish" system on the original sources. Everything after adds breadth.
 
-- `maawa.v3.<category>` topics, replay of a candidate release's inputs, Spark batch and streaming jobs.
-- Automatic comparison with the Python release outputs.
-- MinHash LSH, CMS and HLL on each release, with exact baselines and metrics stored in `releases`.
-
-**Done when:** Spark and Python outputs are identical for the first release; checkpoint restart reprocesses nothing; algorithm metrics are recorded for every release.
-
-### Phase 5 — Wave 2 sources and map (weeks 7–9) · owner: Nada, Ibrahim
+### Phase 4 — Wave 2 sources and the Verified Update Map · L
 
 - Add Wave 2 sources through `ckan`, `reliefweb` and `page_watch`.
-- Verified Update Map with release selector, source/category filters and coverage view.
-- `/api/v3/*` read-only routes behind a feature flag.
+- Map with release selector, source/category filters and coverage view; `/api/v3/*` read-only routes behind a feature flag.
 
 **Done when:** at least 5 Wave 2 sources pass discovery → review → publish; map tests pass in Arabic and English, desktop and mobile; no layer shows a summed cross-source total.
 
-### Phase 6 — AI assistance (weeks 8–10) · owner: Fathi
+### Phase 5 — AI assistance · M
 
-- Column mapping suggestions shown in `MAPPING_REQUIRED`.
-- Report triage and quote-backed extraction for ReliefWeb/NGO reports.
+- Column-mapping suggestions in `MAPPING_REQUIRED`; quote-backed report extraction.
 - Evaluation sets (30 datasets, 50 reports) and a results table in the docs.
 
-**Done when:** evaluation results are recorded; mapping suggestions reach the target or stay hidden; every extracted field has a verified quote; prompt-injection test documents produce no actions.
+**Done when:** results are recorded; mapping suggestions reach the target or stay hidden; every extracted field has a verified quote; prompt-injection test documents trigger no actions.
 
-### Phase 7 — Hardening and release (weeks 10–11) · owner: all
+### Phase 6 — Hardening and v3.0.0 · M
 
 - Security checks from section 12, CI for all tests, backup and restore drill of `maawa_v3`.
-- Documentation: architecture, runbook, admin guide, source catalog with license decisions.
-- Demo video; GitHub Release `v3.0.0`.
+- Runbook, admin guide, source catalog with license decisions.
+- Release `v3.0.0`.
 
-**Done when:** all tests pass in CI; restore from backup reproduces the current release; a fresh clone can run discovery → publish following the runbook.
+**Done when:** all tests pass in CI; restore from backup reproduces the current release; a fresh clone follows the runbook from discovery to publish.
 
-**Wave 3 sources** (manual or restricted, PDF-heavy) are added after Phase 7 as time allows.
+### Phase 7 (optional) — Kafka/Spark cross-check and algorithm metrics · M
+
+- `maawa.v3.<category>` topics, Spark batch and streaming jobs, automatic comparison with the Python outputs; algorithm metrics stored per release.
+
+**Done when:** Spark and Python outputs are identical for a release and a checkpoint restart reprocesses nothing.
+
+**Wave 3 sources** (manual or restricted, PDF-heavy) are added afterwards as time allows.
 
 ---
 
@@ -347,7 +356,7 @@ Existing 62 tests stay and run in CI. New tests:
 | Diff | Added / changed / missing / unchanged / conflicting on synthetic releases |
 | Rights | Records from a non-cleared source never appear in a release |
 | Workflow | Every allowed state transition; every disallowed one is refused |
-| Approval | Hash binding; tampering blocks publish; self-approval rule |
+| Approval | Hash binding; tampering blocks publish; typed release-ID confirmation required |
 | Release | Publish is atomic (pointer); rollback restores previous outputs exactly |
 | Reconciliation | Python and Spark outputs identical; checkpoint restart processes nothing |
 | AI | Schema-valid outputs; quotes verified; injection documents ignored; evaluation script reproducible |
@@ -372,11 +381,11 @@ Listed so they're not lost, and so it's clear they're out of scope for `v3.0.0`:
 
 ## 16. Open decisions
 
-| Decision | Needed by | Owner |
-|---|---|---|
-| Course deadline and final scope cut | Phase 0 | Ragheed |
-| License status for each Wave 1 and Wave 2 source | Phase 0 / Phase 5 | Ibrahim |
-| Whether to replace Save Al Makhrour with the OCHA original | Phase 0 | Ibrahim |
-| LLM provider and monthly budget | Phase 0 | Fathi |
-| Private storage provider | Phase 0 | Ragheed |
-| Who holds the `admin` role in production | Phase 3 | Team |
+| Decision | Needed by |
+|---|---|
+| License status for each Wave 1 and Wave 2 source | Phase 0 / Phase 4 |
+| Replace the Save Al Makhrour copy with the OCHA original? | Phase 0 |
+| LLM provider and monthly budget | Phase 0 |
+| Private storage provider | Phase 0 |
+| Keep V3 on a branch of the shared repository, or move it to its own repository (recommended once Phase 1 works, since the shared one holds the team's course work and history) | Before Phase 1 |
+| Whether Phase 7 (Kafka/Spark) is worth doing at all | After Phase 6 |

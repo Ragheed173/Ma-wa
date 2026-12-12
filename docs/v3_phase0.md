@@ -2,7 +2,7 @@
 
 Date: 12 December 2026. Baseline commit: `25c50f5` (main, PR #15). Plan: [v3_plan.md](v3_plan.md).
 
-Phase 0 is **not finished**. This report separates what was verified in a clean container from what still needs the team's own machine or a person's decision.
+Phase 0 is **not finished**. This report separates what was verified in a clean container from what still needs your own machine or your decision.
 
 ## 1. Tests re-run on a clean checkout
 
@@ -20,13 +20,13 @@ Environment: Linux container, Python 3.13, Node 22. (The project documents Pytho
 
 Playwright tests need the running dashboard, the API and a populated MongoDB (they use no mock data). This container has no MongoDB, no data files (raw/cleaned data is not in Git) and no Kafka/Spark runtime, so they were not attempted.
 
-## 2. Not verified — needs the team's machine
+## 2. Not verified — needs your machine
 
 - The Playwright tests (23).
 - V1 analytics smoke test (`backend/tests/analytics-smoke.mjs`, 19 groups) and V2 smoke test: both need a running API and MongoDB.
 - The fresh-clone data rebuild (download → clean → Kafka → Spark → MongoDB), and comparison with the documented counts: 1,117 demolition, 2,781 protection, 442 IDMC and 129 OCHA records (4,469 total); V2 adds 3,095 (7,564 combined).
 
-**Done when for this item:** one team member runs the runbook (`docs/part5_release_validation.md`) from a fresh clone and records pass/fail per step here.
+**Done when for this item:** you run the runbook (`docs/part5_release_validation.md`) from a fresh clone and record pass/fail per step here.
 
 ## 3. Source rights — not verified
 
@@ -42,11 +42,11 @@ Open questions that need a person: the actual license terms of each source; whet
 
 ## 4. Decisions still open
 
-LLM provider and budget · private raw storage provider · the course deadline and final scope · who holds the `admin` role. See plan section 16.
+LLM provider and budget · private raw storage provider · whether V3 stays on a branch of this shared repository or moves to its own. See plan section 16.
 
 ## 5. Next steps
 
-1. A team member runs the fresh-clone rebuild and the 23 Playwright tests, and fills in section 2.
-2. Ibrahim checks each Wave 1 license and fills `config/sources.yaml` (reviewer name and date).
-3. The team makes the decisions in section 4.
+1. Run the fresh-clone rebuild and the 23 Playwright tests on your machine and fill in section 2.
+2. Check each Wave 1 license and fill `config/sources.yaml` (reviewer name and date).
+3. Make the decisions in section 4.
 4. Then Phase 1 starts (registry loader, adapters, daily discovery).
