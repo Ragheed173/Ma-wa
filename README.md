@@ -11,6 +11,24 @@ Ma’wa is a bilingual historical research platform for studying demolition-rela
 
 The hosted application serves a frozen historical snapshot. Kafka and Spark run locally; the public dashboard is **not a live incident reporting, prediction or early-warning service**. Candidate text matches are not verified cross-source incident links.
 
+## V2 extension — integrated and locally validated
+
+**12 December 2026:** V2 application code is integrated into main (PRs #12–14). The hosted dashboard continues to serve V1 only; V2 is a private local research extension. See the [V2 integration, operation and validation guide](docs/part5_release_validation.md) for the complete local runbook, numerical results, test commands and release limitations.
+
+| Measure | V1 | V2 extension |
+|---|---:|---:|
+| Mixed source inputs | 4,469 | 3,095 additional (7,564 combined) |
+| MongoDB collections | 16 | 15 additional (31 combined) |
+| Analytical MongoDB documents | 6,579 | 18,187 additional (24,766 combined) |
+| Local dashboard sections | 12 | 17 combined |
+| GET API routes including health | 12 | 9 additional |
+
+The extension integrates 3,028 additional thematic publisher IDs, three aggregate satellite damage assessments and 64 candidate report blocks. These heterogeneous records are not unique incidents or persons. The thematic Kafka replay acknowledged all 3,028 records; Spark processed 13 nonempty micro-batches with zero watermark drops, reconciled daily/monthly outputs with batch and processed zero new input on checkpoint restart. The separate local database and three probabilistic algorithms were evaluated against reviewed snapshots. The thematic refresh job stages and compares candidates without automatic publication.
+
+**Final integrated acceptance:** 27 Python unit tests, six backend unit tests, six frontend unit tests and 23 Playwright tests passed (62/62 total); V2 HTTP smoke tests, frontend typecheck/build and MongoDB counts passed. Public V1 returned HTTP 200 and a connected database health response. Processing results were retained from previous verified local runs; no new complete fresh-clone replay was performed after integration. Source rights and manual OCHA scope review remain unresolved.
+
+The V2 API binds only to loopback port 3001; the Vite development proxy combines it with V1 port 3000. Production builds remain V1-only. No daily discovery scheduler, AI ingestion agent or live incident map has been implemented.
+
 ## Team
 
 | Member | Role / workstream |
@@ -20,7 +38,7 @@ The hosted application serves a frozen historical snapshot. Kafka and Spark run 
 | Fathi Abdat | Probabilistic algorithms and MongoDB |
 | Nada Nour | Backend API and dashboard |
 
-The workstreams describe the team's initial part ownership; members also contributed to integration and review. The final report should document actual individual contributions and AI assistance.
+The workstreams describe initial V1 role assignments. For V2, PR #12 (Fathi) integrated thematic refresh and passed five contributor-side unit tests; PR #13 (Nada) integrated algorithms/storage and passed contributor-side syntax and diff checks; PR #14 (Ragheed) integrated the API/atlas, followed by final PC integration tests. These are integration and review roles, not proof of original code authorship. Document actual individual contributions and AI assistance in the course report.
 
 ## Project status
 
@@ -30,7 +48,8 @@ The workstreams describe the team's initial part ownership; members also contrib
 | Part 2 — Kafka and Spark | Implemented; batch, streaming and local benchmarks validated |
 | Part 3 — Probabilistic algorithms and MongoDB | Implemented; exact baselines, tuning, persistence and acceptance checks completed |
 | Part 4 — REST API and dashboard | Implemented; bilingual dashboard, geographic explorer and automated tests |
-| Cloud deployment | Render + MongoDB Atlas; public HTTPS regression tests passed on 2026-12-08 |
+| Cloud deployment | V1 on Render + MongoDB Atlas; public HTTPS regression tests passed on 2026-12-08 |
+| Part 5 — V2 extension | Integrated and locally validated on 2026-12-12; private data only |
 
 ## Architecture
 
@@ -385,8 +404,9 @@ For local testing use the corresponding local API and frontend URLs. Keep URLs f
 | Algorithms and storage | [Part 3](README_PART3.md), [algorithms](docs/probabilistic_algorithms.md), [MongoDB](docs/mongodb_storage.md), [runbook](docs/part3_runbook.md) |
 | Application | [Part 4](README_PART4.md), [API](backend/API.md), [local runbook](docs/part4_runbook.md), [advanced analytics](frontend/ADVANCED_ANALYTICS.md) |
 | Geographic and cloud | [Geographic intelligence](docs/geographic_intelligence.md), [cloud deployment](docs/cloud_deployment.md) |
+| V2 private extension | [Release validation and runbook](docs/part5_release_validation.md), [API](docs/part5_api.md), [atlas](docs/part5_atlas.md), [refresh](docs/part5_refresh.md) |
 
-Some part-specific documents preserve earlier stage acceptance results and pending items as historical records; this root README summarizes the integrated status as of 2026-12-08.
+Some part-specific documents preserve earlier stage acceptance results and pending items as historical records. This root README and the [V2 validation guide](docs/part5_release_validation.md) summarize integrated status as of 2026-12-12.
 
 ## Shutdown and security
 
