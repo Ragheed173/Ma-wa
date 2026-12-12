@@ -109,7 +109,9 @@
     $("legend").textContent = ""; var bar = document.createElement("span"); bar.className = "legend-bar";
     $("legend").appendChild(bar); $("legend").appendChild(document.createTextNode(" " + t("legend") + " (max " + max + ")"));
     var un = Object.keys(agg.unmapped);
-    $("unmapped").textContent = un.length ? t("unmapped", {list: un.join(", ")}) : "";
+    un.sort(function (a, b) { return (agg.unmapped[b] || 0) - (agg.unmapped[a] || 0); });
+    $("unmapped").textContent = un.length ? t("unmapped", {list: un.map(function (k) {
+      var v = agg.unmapped[k]; return name(k) + ": " + (v === null || v === undefined ? t("novalue") : v); }).join("; ")}) : "";
     var src = state.release.sources.filter(function (s) { return s.id === $("source").value; })[0];
     $("attribution").textContent = src ? t("attribution", {name: src.name, pub: src.publisher ? " (" + src.publisher + ")" : ""}) +
       (src.attribution ? " — " + src.attribution : "") : "";

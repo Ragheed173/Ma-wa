@@ -6,8 +6,9 @@ const { chromium } = require("playwright");
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8765";
 const browser = await chromium.launch();
-let passed = 0;
+let passed = 0, total = 0;
 async function test(name, fn, opts = {}) {
+  total += 1;
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
   const errors = [];
@@ -34,6 +35,15 @@ await test("shows release stamp, 11 governorates and the verified-update note", 
   assert.equal(await page.locator("#map path").count(), 11);
   assert.match(await page.locator("#mode").innerText(), /not real-time/);
   assert.match(await page.locator("#unitnote").innerText(), /not additive/);
+});
+
+await test("regions that are not governorates are shown with their values, not just their names", async (page) => {
+  await ready(page);
+  await page.selectOption("#source", "synthetic-a");
+  const text = await page.locator("#unmapped").innerText();
+  assert.match(text, /Gaza Strip: 2/);
+  await page.selectOption("#measure", "structures");
+  assert.match(await page.locator("#unmapped").innerText(), /Gaza Strip: 11/);
 });
 
 await test("values are per source and never summed across sources", async (page) => {
@@ -107,4 +117,4 @@ await test("page has no inline script or style (strict CSP holds)", async (page)
 });
 
 await browser.close();
-console.log(`${passed} of 10 browser tests passed`);
+console.log(`${passed} of ${total} browser tests passed`);

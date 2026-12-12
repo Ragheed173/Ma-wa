@@ -31,7 +31,8 @@ def release(rid, day, a_records):
 
 
 A1 = [rec("1", "2026-01-05", "Jenin", 2), rec("2", "2026-01-20", "Jenin", 3), rec("3", "2026-02-02", "Tulkarm", 4),
-      rec("4", "2026-03-03", "Hebron", 7)]
+      rec("4", "2026-03-03", "Hebron", 7),
+      rec("g1", "2026-02-10", "Gaza Strip", 5), rec("g2", "2026-03-10", "Gaza Strip", 6)]  # region-level only: not mappable
 release("r1", "12", A1)
 app = create_app(db, srcs, LocalRawStore(tempfile.mkdtemp(prefix="maawa-e2e-")), secret_key="e2e", secure_cookies=False,
                  public_rate_limit=10_000)
