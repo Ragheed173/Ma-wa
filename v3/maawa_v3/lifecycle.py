@@ -12,7 +12,7 @@ TRANSITIONS = {
     "PUBLISHED": {"SUPERSEDED", "ROLLED_BACK"},
     "FAILED": {"DISCOVERED"},
     "REJECTED": set(),
-    "SUPERSEDED": set(),
+    "SUPERSEDED": {"PUBLISHED"},  # only by rollback to the previous release
     "ROLLED_BACK": set(),
 }
 

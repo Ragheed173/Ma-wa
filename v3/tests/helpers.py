@@ -43,3 +43,25 @@ def xlsx_bytes(marker="x"):
         z.writestr("[Content_Types].xml", "<x/>")
         z.writestr("xl/workbook.xml", f"<x>{marker}</x>")
     return buf.getvalue()
+
+
+def add_validated(db, source_id, records, discovered_at="2026-12-01T00:00:00Z", sha=None, state="VALIDATED"):
+    """Insert a snapshot plus its staged records. records: list of (identity, fields-dict)."""
+    import hashlib
+
+    sha = sha or hashlib.sha256(f"{source_id}{discovered_at}{records}".encode()).hexdigest()
+    sid = db.snapshots.insert_one({"source_id": source_id, "sha256": sha, "state": state, "file_type": "csv",
+                                   "discovered_at": discovered_at, "url": "x", "storage_key": f"raw/{source_id}/{sha}"}).inserted_id
+    docs = []
+    for ident, fields in records:
+        base = {"record_id": ident, "event_date": None, "governorate": None, "region": None, "measures": {}}
+        base.update(fields)
+        docs.append({"snapshot_id": sid, "source_id": source_id, "identity": ident, "hash": f"h-{ident}", "fields": base})
+    if docs:
+        db.staged_records.insert_many(docs)
+    return sid
+
+
+def publishable_source(sid, status="cleared_aggregates_only"):
+    return make_source(id=sid, license_status=status, publishable=True,
+                       raw={"license": {"status": status, "reviewed_by": "me", "reviewed_on": "2026-12-12"}})
