@@ -38,6 +38,8 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
     dm = sub.add_parser("dismiss", help="reject waiting files of one source whose title does not match --keep-title")
     dm.add_argument("--source", required=True)
     dm.add_argument("--keep-title", required=True, help="case-insensitive regex; matching files are kept")
+    cs = sub.add_parser("confirm-suggested", help="apply the suggested column mapping to waiting files of the named sources, then validate")
+    cs.add_argument("--source", action="append", required=True, help="source id (repeatable)")
     cu = sub.add_parser("create-user")
     cu.add_argument("username")
     cu.add_argument("--role", choices=["admin", "reviewer"], required=True)
@@ -122,6 +124,31 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
                 samples = " | ".join(str(x)[:30] for x in col.get("samples", [])[:2])
                 out(f"  - {col['name']!r} [{col['type']}] e.g. {samples}  ->  "
                     f"{sug['target'] + ' (' + sug['confidence'] + ')' if sug else 'ignore'}")
+        return 0
+
+    if args.command == "confirm-suggested":
+        from .mapping import MappingError, suggest_mapping
+        from .staging import confirm_mapping
+
+        by_id = {s.id: s for s in sources}
+        for sid in args.source:
+            src = by_id.get(sid)
+            if src is None:
+                raise SystemExit(f"unknown source {sid}")
+            for snap in list(db.snapshots.find({"source_id": sid, "state": "MAPPING_REQUIRED"})):
+                schema = db.schemas.find_one({"snapshot_id": snap["_id"]})
+                if schema is None:
+                    continue
+                suggestions = suggest_mapping(schema["profile"])
+                mapping = {c["name"]: (suggestions[c["name"]]["target"] if c["name"] in suggestions else "ignore")
+                           for c in schema["profile"]["columns"]}
+                title = snap.get("title") or sid
+                try:
+                    confirm_mapping(db, src, snap["_id"], mapping, actor="cli")
+                    res = stage_snapshot(db, store, src, snap["_id"], actor="cli")
+                    out(f"{sid}: {title}: {res['status']}" + (f" ({res['error']})" if res.get("error") else ""))
+                except (MappingError, StagingError) as exc:
+                    out(f"{sid}: {title}: not confirmed ({exc})")
         return 0
 
     if args.command == "dismiss":

@@ -90,6 +90,24 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.db.snapshots.find_one({"_id": other})["state"], "MAPPING_REQUIRED")
         self.assertIn("1", "\n".join(buf))
 
+    def test_confirm_suggested_applies_suggestions_for_named_sources_only_and_validates(self):
+        self.run_cli("discover", out=lambda s: None)
+        self.run_cli("stage", out=lambda s: None)
+        other = self.db.snapshots.insert_one({"source_id": "other", "title": "x", "state": "MAPPING_REQUIRED",
+                                              "sha256": "c" * 64, "discovered_at": "2026-12-12T00:00:00Z"}).inserted_id
+        buf = []
+        self.assertEqual(self.run_cli("confirm-suggested", "--source", "demo", out=buf.append), 0)
+        self.assertEqual(self.db.snapshots.find_one({"source_id": "demo"})["state"], "VALIDATED")
+        self.assertEqual(self.db.snapshots.find_one({"_id": other})["state"], "MAPPING_REQUIRED")
+        m = self.db.mappings.find_one({"source_id": "demo"})
+        self.assertEqual(m["mapping"]["id"], "record_id")
+        self.assertEqual(m["confirmed_by"], "cli")
+        self.assertIn("validated", "\n".join(buf))
+
+    def test_confirm_suggested_requires_at_least_one_source(self):
+        with self.assertRaises(SystemExit):
+            self.run_cli("confirm-suggested", out=lambda s: None)
+
     def test_status_reports_counts_by_state(self):
         self.run_cli("discover", out=lambda s: None)
         buf = []
