@@ -28,14 +28,21 @@ def _hash_docs(docs) -> str:
 
 
 def _aggregate(db, snapshot_id, source_id):
+    """Per (month, region) totals. Region names that differ only by case or spacing are one group, shown with their
+    most common spelling (ties broken alphabetically so the output is deterministic)."""
     groups: dict = {}
+    spellings: dict = {}
     for rec in db.staged_records.find({"snapshot_id": snapshot_id}):
         f = rec["fields"]
         date = f.get("event_date")
         if not date:
             continue
-        key = (date[:7], f.get("governorate") or f.get("region") or "unspecified")
-        g = groups.setdefault(key, {"records": 0, "measures": {}})
+        raw = f.get("governorate") or f.get("region")
+        label = " ".join(str(raw).split()) if raw else "unspecified"
+        folded = label.casefold()
+        spellings.setdefault(folded, {}).setdefault(label, 0)
+        spellings[folded][label] += 1
+        g = groups.setdefault((date[:7], folded), {"records": 0, "measures": {}})
         g["records"] += 1
         for name, val in (f.get("measures") or {}).items():
             cur = g["measures"].get(name)
@@ -43,7 +50,8 @@ def _aggregate(db, snapshot_id, source_id):
                 g["measures"].setdefault(name, None)  # missing stays null, never zero
             else:
                 g["measures"][name] = (cur or 0) + val
-    return [{"source_id": source_id, "month": m, "region": r, "records": g["records"], "measures": g["measures"]}
+    display = {k: sorted(v.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] for k, v in spellings.items()}
+    return [{"source_id": source_id, "month": m, "region": display[r], "records": g["records"], "measures": g["measures"]}
             for (m, r), g in sorted(groups.items())]
 
 
@@ -52,7 +60,9 @@ def _latest(db, source_id, state):
     return max(snaps, key=lambda s: s["discovered_at"]) if snaps else None
 
 
-def build_candidate(db, sources: dict, actor: str, release_id: str | None = None, now: str | None = None) -> dict:
+def build_candidate(db, sources: dict, actor: str, release_id: str | None = None, now: str | None = None,
+                    rebuild: bool = False) -> dict:
+    """`rebuild=True` allows a candidate made only of already-published data (e.g. after an aggregation fix)."""
     now = now or audit.utcnow()
     release_id = release_id or "r_" + re.sub(r"\D", "", now)[:14]
     if db.releases.find_one({"release_id": release_id}):
@@ -78,7 +88,7 @@ def build_candidate(db, sources: dict, actor: str, release_id: str | None = None
             inputs.append({"source_id": src.id, "snapshot_id": chosen["_id"], "sha256": chosen["sha256"],
                            "carried_forward": fresh is None})
             outputs.append({"source_id": src.id, "collection": coll, "count": len(docs), "hash": _hash_docs(docs)})
-        if not new_data:
+        if not new_data and not (rebuild and inputs):
             raise ReleaseError("no publishable validated snapshots to release")
     except Exception:
         for coll in created:

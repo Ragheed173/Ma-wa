@@ -205,7 +205,7 @@ def create_app(db, sources: dict, store, secret_key: str, secure_cookies: bool =
     @auth("admin")
     def build():
         try:
-            rel = build_candidate(db, sources, actor=g.user)
+            rel = build_candidate(db, sources, actor=g.user, rebuild=request.form.get("rebuild") == "1")
             flash(f"Candidate release {rel['release_id']} built.")
             return back("release_page", release_id=rel["release_id"])
         except ReleaseError as exc:

@@ -51,9 +51,37 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotEqual(outs["src-a"]["collection"], outs["src-b"]["collection"])
         self.assertEqual(self.db[outs["src-b"]["collection"]].find_one({})["measures"], {"structures": 100})
 
+    def test_region_names_differing_only_by_case_or_spacing_are_one_group(self):
+        db = mongomock.MongoClient().maawa_v3
+        ensure_indexes(db)
+        recs = [("1", {"event_date": "2026-01-05", "region": "Gaza Strip", "measures": {"n": 1}}),
+                ("2", {"event_date": "2026-01-06", "region": "Gaza Strip", "measures": {"n": 1}}),
+                ("3", {"event_date": "2026-01-07", "region": "Gaza strip", "measures": {"n": 1}}),
+                ("4", {"event_date": "2026-01-08", "region": " Gaza  Strip ", "measures": {"n": 1}}),
+                ("5", {"event_date": "2026-01-09", "region": "West Bank", "measures": {"n": 1}})]
+        add_validated(db, "src-a", recs)
+        rel = build_candidate(db, sources(A), actor="t")
+        rows = list(db[rel["outputs"][0]["collection"]].find({}))
+        by_region = {d["region"]: d for d in rows}
+        self.assertEqual(sorted(by_region), ["Gaza Strip", "West Bank"])   # most common spelling is displayed
+        self.assertEqual(by_region["Gaza Strip"]["records"], 4)
+        self.assertEqual(by_region["Gaza Strip"]["measures"], {"n": 4})
+
     def test_nothing_new_or_nothing_publishable_is_refused(self):
         with self.assertRaisesRegex(ReleaseError, "no publishable"):
             build_candidate(self.db, sources(PRIVATE), actor="admin", release_id="r0", now="t")
+
+    def test_rebuild_reuses_published_data_only_when_asked_explicitly(self):
+        rel = self.build()
+        approve(self.db, rel["release_id"], actor="admin", confirm=rel["release_id"])
+        publish(self.db, sources(A, B), rel["release_id"], actor="admin")
+        with self.assertRaisesRegex(ReleaseError, "no publishable"):
+            build_candidate(self.db, sources(A, B), actor="admin", release_id="r_again", now="2026-12-13T00:00:00Z")
+        again = build_candidate(self.db, sources(A, B), actor="admin", release_id="r_again",
+                                now="2026-12-13T00:00:00Z", rebuild=True)
+        self.assertTrue(all(i["carried_forward"] for i in again["inputs"]))
+        self.assertEqual({o["source_id"]: o["count"] for o in again["outputs"]},
+                         {o["source_id"]: o["count"] for o in rel["outputs"]})
 
     def test_same_inputs_give_identical_output_hashes(self):
         r1 = self.build("r1")
