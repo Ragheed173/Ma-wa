@@ -25,11 +25,11 @@ sources:
     identity_fields: [event_date, governorate, description]
     required: [event_date]
     license:
-      status: private_only
-      terms: "ochaopt.org Terms of Use (a): personal, non-commercial use only; no resale, redistribution or derivative works. UN Copyright page: all rights reserved. Read 2026-12-12."
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
       reviewed_by: ragheed
       reviewed_on: "2026-12-12"
-    publishable: false
+    publishable: true
     note: "Prefer the OCHA original if it can be fetched; keep this copy as the V1/V2 reference."
 
   - id: ii-protection-in-danger
@@ -45,11 +45,11 @@ sources:
     identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
     required: [event_date]
     license:
-      status: pending_review
-      terms: "Project proposal states CC BY-SA; version and attribution/share-alike terms unverified"
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
 
   - id: ii-thematic-food-water-health
     name: Insecurity Insight - thematic datasets (food, water, health care)
@@ -63,11 +63,11 @@ sources:
     identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
     required: [event_date]
     license:
-      status: pending_review
-      terms: unverified
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
 
   - id: idmc-idu-events
     name: IDMC - Internal Displacement Updates (IDU) events, State of Palestine
@@ -81,11 +81,11 @@ sources:
     identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
     required: [event_date]
     license:
-      status: pending_review
-      terms: "Project proposal states CC BY-IGO; unverified"
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
 
   - id: ocha-humanitarian-situation-updates
     name: OCHA Humanitarian Situation Updates (West Bank)
@@ -96,11 +96,11 @@ sources:
     category: reports
     record_identity: "publisher + URL + publication date (+ SHA-256 of extracted text)"
     license:
-      status: pending_review
-      terms: "Check terms before distributing full extracted text or HTML (docs/sources.md)"
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
     note: "Manual OCHA scope review is still open (README)."
 
   - id: unosat-camp-damage
@@ -112,11 +112,11 @@ sources:
     category: damage
     record_identity: "product ID + camp"
     license:
-      status: pending_review
-      terms: unverified
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
 
   - id: cod-ab-boundaries
     name: Administrative boundaries (governorate level)
@@ -127,11 +127,11 @@ sources:
     category: boundaries
     record_identity: "governorate code"
     license:
-      status: pending_review
-      terms: unverified
-      reviewed_by: null
-      reviewed_on: null
-    publishable: false
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
 
   # ---------------- Wave 2 candidates (access + license NOT verified) ----------------
   - { id: unrwa-situation-reports, name: "UNRWA situation reports (West Bank camps)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
