@@ -7,7 +7,16 @@
 - خزّن كل المفاتيح في مدير كلمات سر. بنحتاجها في مكانين: متغيرات البيئة على جهازك، و**GitHub Secrets**.
 - حط كل شي بأقل صلاحية ممكنة (مستخدم لقاعدة `maawa_v3` فقط، مفتاح لحاوية واحدة فقط).
 
-## المسار الأدنى (ساعة تقريباً): Atlas فقط + تشغيل محلي
+## أبسط مسار (جُرّب فعلاً، بدون أي حساب): Docker Mongo المحلي
+المستودع فيه خدمة `mongodb` جاهزة في `docker-compose.yml` (على `127.0.0.1:27017`). V3 بيكتب فقط في قاعدة `maawa_v3`، فما بيلمس بيانات V1/V2.
+1. شغّل `docker compose up -d mongodb` (أو استخدم الحاوية الشغالة أصلاً من مشروعك القديم).
+2. اعمل ملف إعدادات **خارج المستودع**، مثلاً `~/v3env.sh`، فيه `MONGO_V3_URI` (يُبنى من `MONGO_ROOT_USERNAME`/`MONGO_ROOT_PASSWORD` تبعك، مع ترميز URL لكلمة السر)، و`V3_RAW_DIR`، و`V3_SECRET_KEY`، و`V3_INSECURE_COOKIES=1`، و`PYTHONPATH` يشير إلى مجلد `v3`.
+3. `python -m maawa_v3 create-user NAME --role admin` ثم `discover` ثم `stage` ثم `mapping-review`.
+4. `python v3/dev_server.py` وافتح `http://127.0.0.1:8000/admin`. (`gunicorn` ما بيشتغل على ويندوز.)
+
+هاد المسار مناسب للتجربة المحلية فقط (بيستخدم مستخدم root). للنشر استخدم Atlas بمستخدمين بأقل صلاحية، كما بالخطوة 1.
+
+## المسار الأدنى للنشر (ساعة تقريباً): Atlas + تشغيل محلي
 بعد الخطوة 1 و6 بتقدر تشغّل الاكتشاف والمراجعة كلها على جهازك. باقي الخطوات إضافات.
 
 ---
@@ -81,7 +90,7 @@ python -m maawa_v3 stage            # أو: stage --ai
 ```bash
 export V3_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(48))')"
 export V3_INSECURE_COOKIES=1              # محلياً فقط، لأن http بدون HTTPS
-gunicorn --chdir v3 wsgi:app --bind 127.0.0.1:8000
+python v3/dev_server.py        # ويندوز (أو gunicorn --chdir v3 wsgi:app --bind 127.0.0.1:8000 على لينكس)
 ```
 افتح `http://127.0.0.1:8000/admin` (الإدارة) و`/v3/map` (الخريطة العامة).
 
