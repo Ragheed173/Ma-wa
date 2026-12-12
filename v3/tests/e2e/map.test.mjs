@@ -37,13 +37,16 @@ await test("shows release stamp, 11 governorates and the verified-update note", 
   assert.match(await page.locator("#unitnote").innerText(), /not additive/);
 });
 
-await test("regions that are not governorates are shown with their values, not just their names", async (page) => {
+await test("regions that are not governorates get their own visible table with values", async (page) => {
   await ready(page);
   await page.selectOption("#source", "synthetic-a");
-  const text = await page.locator("#unmapped").innerText();
-  assert.match(text, /Gaza Strip: 2/);
+  const regional = (r) => page.locator("#regional tbody tr", { hasText: r }).locator("td").nth(1).innerText();
+  assert.equal(await regional("Gaza Strip"), "2");
+  assert.match(await page.locator("#h-regional").innerText(), /not assigned to a governorate/i);
   await page.selectOption("#measure", "structures");
-  assert.match(await page.locator("#unmapped").innerText(), /Gaza Strip: 11/);
+  assert.equal(await regional("Gaza Strip"), "11");
+  await page.selectOption("#source", "synthetic-b");   // nothing regional there: table hidden
+  await page.waitForSelector("#regional-box", { state: "hidden" });
 });
 
 await test("values are per source and never summed across sources", async (page) => {

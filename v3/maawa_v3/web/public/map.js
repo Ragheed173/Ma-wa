@@ -8,14 +8,14 @@
       asof: "Data as of release {id}, published {date}", none: "No published release yet.",
       mode: "Verified Update mode: the map changes only when a person approves a new release. It is not real-time incident tracking.",
       unit: "Values are specific to the selected source. They are not additive or comparable across sources. Governorate level only; no exact locations are shown.",
-      unmapped: "Not assigned to a governorate: {list}", novalue: "no value", attribution: "Source: {name}{pub}",
+      regional: "Not assigned to a governorate (regional totals)", rregion: "Region", unmapped: "These source rows have no governorate (the publisher withholds exact locations), so they cannot be coloured on the map.", novalue: "no value", attribution: "Source: {name}{pub}",
       legend: "Low → High (selected months)", dark: "Dark", light: "Light", other: "العربية"},
     ar: {title: "خريطة التحديثات الموثقة", source: "المصدر", measure: "المقياس", from: "من", to: "إلى", replay: "إعادة العرض", stop: "إيقاف",
       region: "المحافظة", value: "القيمة", table: "القيم حسب المحافظة", records: "السجلات (صفوف المصدر)",
       asof: "البيانات حتى الإصدار {id}، تاريخ النشر {date}", none: "لا يوجد إصدار منشور بعد.",
       mode: "وضع التحديث الموثق: لا تتغير الخريطة إلا بعد موافقة شخص على إصدار جديد. هذه ليست تتبعًا لحظيًا للحوادث.",
       unit: "القيم خاصة بالمصدر المختار ولا تُجمع ولا تُقارن بين المصادر. المستوى المعروض هو المحافظة فقط دون مواقع دقيقة.",
-      unmapped: "غير مسندة إلى محافظة: {list}", novalue: "لا توجد قيمة", attribution: "المصدر: {name}{pub}",
+      regional: "غير مسندة إلى محافظة (مجاميع إقليمية)", rregion: "المنطقة", unmapped: "هذه السجلات بلا محافظة (الناشر يحجب المواقع الدقيقة)، لذلك لا يمكن تلوينها على الخريطة.", novalue: "لا توجد قيمة", attribution: "المصدر: {name}{pub}",
       legend: "منخفض ← مرتفع (الأشهر المختارة)", dark: "داكن", light: "فاتح", other: "English"}
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -38,6 +38,7 @@
     $("title").textContent = t("title");
     ["source", "measure", "from", "to"].forEach(function (k) { $("l-" + k).textContent = t(k); });
     $("th-region").textContent = t("region"); $("th-value").textContent = t("value"); $("h-table").textContent = t("table");
+    $("h-regional").textContent = t("regional"); $("th-rregion").textContent = t("rregion"); $("th-rvalue").textContent = t("value");
     $("mode").textContent = t("mode"); $("unitnote").textContent = t("unit");
     $("lang").textContent = t("other");
     $("theme").textContent = d.dataset.theme === "dark" ? t("light") : t("dark");
@@ -110,8 +111,14 @@
     $("legend").appendChild(bar); $("legend").appendChild(document.createTextNode(" " + t("legend") + " (max " + max + ")"));
     var un = Object.keys(agg.unmapped);
     un.sort(function (a, b) { return (agg.unmapped[b] || 0) - (agg.unmapped[a] || 0); });
-    $("unmapped").textContent = un.length ? t("unmapped", {list: un.map(function (k) {
-      var v = agg.unmapped[k]; return name(k) + ": " + (v === null || v === undefined ? t("novalue") : v); }).join("; ")}) : "";
+    var rbody = document.querySelector("#regional tbody"); rbody.textContent = "";
+    un.forEach(function (k) {
+      var v = agg.unmapped[k], tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+      a.textContent = name(k); b.textContent = (v === null || v === undefined) ? t("novalue") : String(v);
+      tr.appendChild(a); tr.appendChild(b); rbody.appendChild(tr);
+    });
+    $("regional-box").hidden = !un.length;
+    $("unmapped").textContent = un.length ? t("unmapped") : "";
     var src = state.release.sources.filter(function (s) { return s.id === $("source").value; })[0];
     $("attribution").textContent = src ? t("attribution", {name: src.name, pub: src.publisher ? " (" + src.publisher + ")" : ""}) +
       (src.attribution ? " — " + src.attribution : "") : "";
