@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import hmac
+import os
 import secrets
 import time
 from datetime import timedelta
 from functools import wraps
 
 from bson import ObjectId
-from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session,
+                   url_for)
 
 from .. import audit
 from ..discovery import ingest_manual
@@ -21,6 +23,10 @@ from ..schema import normalize_name
 from ..staging import StagingError, confirm_mapping, stage_snapshot
 from ..users import authenticate
 
+PUBLIC_DIR = os.path.join(os.path.dirname(__file__), "public")
+PUBLIC_FILES = {"map.html", "map.js", "map.css", "west-bank.json"}
+MAP_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 MAX_UPLOAD = 50 * 1024 * 1024
 LOCK_AFTER, LOCK_SECONDS = 5, 15 * 60
 CSP = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -326,6 +332,22 @@ def create_app(db, sources: dict, store, secret_key: str, secure_cookies: bool =
                        note=PUBLIC_NOTE, rows=rows)
         resp.headers["Cache-Control"] = "public, max-age=60"
         resp.headers["Access-Control-Allow-Origin"] = "*"
+        return resp
+
+    @app.get("/v3/map")
+    def public_map():
+        resp = send_from_directory(PUBLIC_DIR, "map.html", mimetype="text/html")
+        resp.headers["Content-Security-Policy"] = MAP_CSP
+        resp.headers["Cache-Control"] = "public, max-age=300"
+        return resp
+
+    @app.get("/v3/static/<name>")
+    def public_asset(name):
+        if name not in PUBLIC_FILES:
+            abort(404)
+        resp = send_from_directory(PUBLIC_DIR, name)
+        resp.headers["Content-Security-Policy"] = MAP_CSP
+        resp.headers["Cache-Control"] = "public, max-age=300"
         return resp
 
     @app.errorhandler(400)

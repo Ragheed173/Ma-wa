@@ -253,6 +253,22 @@ class PublicApiTest(WebBase):
         self.assertEqual(codes[:3], [200, 200, 200])
         self.assertEqual(codes[3], 429)
 
+    def test_public_map_page_has_strict_csp_and_serves_only_whitelisted_assets(self):
+        page = self.client.get("/v3/map")
+        self.assertEqual(page.status_code, 200)
+        csp = page.headers["Content-Security-Policy"]
+        self.assertIn("script-src 'self'", csp)
+        self.assertNotIn("unsafe-inline", csp)
+        self.assertIn("connect-src 'self'", csp)
+        self.assertIn(b'lang="en"', page.data)
+        js = self.client.get("/v3/static/map.js")
+        self.assertEqual(js.status_code, 200)
+        self.assertIn("javascript", js.headers["Content-Type"])
+        geo = self.client.get("/v3/static/west-bank.json").get_json()
+        self.assertEqual(len(geo["features"]), 11)
+        for bad in ("../app.py", "secret.txt", "..%2fapp.py", "map.html/../../app.py"):
+            self.assertEqual(self.client.get(f"/v3/static/{bad}").status_code, 404, bad)
+
     def test_admin_session_is_not_needed_and_not_exposed_publicly(self):
         self.assertEqual(self.client.get("/api/v3/admin/anything").status_code, 404)
 

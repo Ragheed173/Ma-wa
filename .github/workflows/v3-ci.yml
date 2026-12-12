@@ -19,5 +19,12 @@ jobs:
         run: PYTHONPATH=v3:v3/tests python -m unittest discover -s v3/tests -v
       - name: V2 Python tests still pass
         run: python -m unittest discover -s tests -p "test_part5*.py"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser tests for the public map (synthetic data)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          v3/tests/e2e/run.sh
       - name: Dependency audit
         run: pip-audit -r v3/requirements.txt
