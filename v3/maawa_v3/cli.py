@@ -31,8 +31,10 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
     parser = argparse.ArgumentParser(prog="maawa_v3")
     parser.add_argument("--registry", default=DEFAULT_REGISTRY)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("discover", "stage", "status"):
+    for name in ("discover", "status"):
         sub.add_parser(name)
+    st = sub.add_parser("stage")
+    st.add_argument("--ai", action="store_true", help="add AI column suggestions for cleared sources (Gemini/Groq)")
     cu = sub.add_parser("create-user")
     cu.add_argument("username")
     cu.add_argument("--role", choices=["admin", "reviewer"], required=True)
@@ -57,13 +59,19 @@ def main(argv=None, db=None, store=None, fetcher=None, out=print, password_fn=No
 
     if args.command == "stage":
         by_id = {s.id: s for s in sources}
+        ai_client = None
+        if args.ai:
+            from .ai.client import AIClient
+            from .ai.providers import providers_from_env
+
+            ai_client = AIClient(providers_from_env(os.environ), db)
         results = []
         for snap in list(db.snapshots.find({"state": {"$in": ["DISCOVERED", "STAGED"]}})):
             src = by_id.get(snap["source_id"])
             if src is None:
                 continue
             try:
-                res = stage_snapshot(db, store, src, snap["_id"])
+                res = stage_snapshot(db, store, src, snap["_id"], ai_client=ai_client)
             except StagingError as exc:
                 res = {"status": "error", "error": str(exc)}
             if res["status"] == "mapping_required":

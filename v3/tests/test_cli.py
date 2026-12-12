@@ -53,6 +53,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")
         self.assertEqual(self.db.notifications.count_documents({"kind": "mapping_required"}), 1)
 
+    def test_stage_with_ai_flag_works_when_no_provider_is_configured(self):
+        self.run_cli("discover", out=lambda s: None)
+        buf = []
+        self.assertEqual(self.run_cli("stage", "--ai", out=buf.append), 0)
+        self.assertEqual(self.db.snapshots.find_one({})["state"], "MAPPING_REQUIRED")
+
     def test_status_reports_counts_by_state(self):
         self.run_cli("discover", out=lambda s: None)
         buf = []

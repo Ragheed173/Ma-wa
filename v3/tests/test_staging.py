@@ -40,6 +40,37 @@ class StagingTest(unittest.TestCase):
         schema = self.db.schemas.find_one({"snapshot_id": sid})
         self.assertEqual(schema["suggestions"]["Date"]["target"], "event_date")
 
+    def test_ai_suggestions_fill_gaps_only_and_are_never_applied(self):
+        class FakeAI:
+            max_input_chars = 10_000
+
+            def call(self, source, task, system, user):
+                from maawa_v3.ai.client import AIResult
+                return AIResult("fake", {"mappings": [{"column": "Place", "target": "locality", "confidence": "high", "evidence": "place names"},
+                                                       {"column": "Date", "target": "description", "confidence": "high", "evidence": "wrong"}]})
+
+        src = make_source(id="s3", adapter="manual", endpoint=None, license_status="cleared", publishable=True,
+                          raw={**CFG, "license": {"status": "cleared", "reviewed_by": "me", "reviewed_on": "2026-12-12"}})
+        csv = "ID,Date,Place,Structures\n1,2026-01-01,Jenin,2\n"
+        sid = ingest_manual(src, "f.csv", csv.encode(), self.store, self.db, actor="t")["_id"]
+        out = stage_snapshot(self.db, self.store, src, sid, ai_client=FakeAI())
+        self.assertEqual(out["status"], "mapping_required")
+        sug = self.db.schemas.find_one({"snapshot_id": sid})["suggestions"]
+        self.assertEqual((sug["Date"]["target"], sug["Date"]["source"]), ("event_date", "rules"))  # rules win
+        self.assertEqual((sug["Place"]["target"], sug["Place"]["source"]), ("locality", "ai"))     # AI fills the gap
+        self.assertEqual(self.db.mappings.count_documents({}), 0)                                    # nothing applied
+
+    def test_ai_is_skipped_for_sources_that_are_not_cleared(self):
+        class Boom:
+            max_input_chars = 10
+
+            def call(self, *a, **k):
+                raise AssertionError("must not be called")
+
+        sid = self.ingest(V1)
+        stage_snapshot(self.db, self.store, self.src, sid, ai_client=Boom())  # src is pending_review: no AI call
+        self.assertEqual(self.state(sid), "MAPPING_REQUIRED")
+
     def test_confirmed_mapping_unlocks_validation_and_report(self):
         sid = self.ingest(V1)
         stage_snapshot(self.db, self.store, self.src, sid)

@@ -4,7 +4,9 @@ from __future__ import annotations
 from . import audit
 from .diff import diff_records
 from .lifecycle import transition
+from .ai.mapping_ai import suggest_columns_ai
 from .mapping import MappingError, suggest_mapping, validate_mapping
+from .registry import can_send_to_llm
 from .schema import profile_table
 from .storage import IntegrityError
 from .tabular import TabularError, read_table
@@ -32,7 +34,7 @@ def _baseline(db, snap):
     return prior[-1] if prior else None
 
 
-def stage_snapshot(db, store, source, snapshot_id, actor: str = "staging") -> dict:
+def stage_snapshot(db, store, source, snapshot_id, actor: str = "staging", ai_client=None) -> dict:
     snap = db.snapshots.find_one({"_id": snapshot_id})
     if snap is None or snap["state"] not in ("DISCOVERED", "STAGED"):
         raise StagingError(f"snapshot must be DISCOVERED or STAGED, is {snap and snap['state']}")
@@ -48,9 +50,17 @@ def stage_snapshot(db, store, source, snapshot_id, actor: str = "staging") -> di
         return _fail(db, snap, str(exc), actor)
     profile = profile_table(table)
     fp = profile["fingerprint"]
+    suggestions = {c: {**s, "source": "rules"} for c, s in suggest_mapping(profile).items()}
+    if ai_client is not None and can_send_to_llm(source):
+        used = {s["target"] for s in suggestions.values() if s["confidence"] == "high"}
+        for col, s in suggest_columns_ai(ai_client, source, profile).items():
+            current = suggestions.get(col)
+            if (current is None or current["confidence"] == "low") and s["target"] not in used:
+                suggestions[col] = s
+                used.add(s["target"])
     db.schemas.update_one({"snapshot_id": snapshot_id},
                           {"$set": {"source_id": source.id, "profile": profile, "fingerprint": fp,
-                                    "suggestions": suggest_mapping(profile), "at": audit.utcnow()}}, upsert=True)
+                                    "suggestions": suggestions, "at": audit.utcnow()}}, upsert=True)
     mapping_doc = db.mappings.find_one({"source_id": source.id, "schema_fingerprint": fp})
     if mapping_doc is None:
         transition(db, snapshot_id, "MAPPING_REQUIRED", actor, note="new or changed schema")
