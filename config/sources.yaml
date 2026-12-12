@@ -37,6 +37,7 @@ sources:
     adapter: ckan
     endpoint: https://data.humdata.org
     dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
     category: protection
     record_identity: "SiND source ID"
     identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
