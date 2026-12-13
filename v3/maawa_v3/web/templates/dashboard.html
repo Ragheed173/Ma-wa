@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Command center</h1>
+<section class="cards">
+<div><h2>Published release</h2>{% if view %}<p><strong>{{ view.release_id }}</strong><br>{{ view.published_at }}</p>{% else %}<p>None yet</p>{% endif %}</div>
+<div><h2>Pending approvals</h2><p class="big">{{ pending }}</p></div>
+<div><h2>Failed files</h2><p class="big">{{ last_error }}</p></div>
+<div><h2>Unread</h2><p class="big">{{ unread|length }}</p></div>
+</section>
+<h2>Files by state</h2>
+<table><tr><th>State</th><th>Count</th></tr>{% for k, v in states|dictsort %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% else %}<tr><td colspan="2">No files yet</td></tr>{% endfor %}</table>
+<h2>Source availability</h2>
+<table><tr><th>Source</th><th>Status</th><th>Last checked</th><th>Detail</th></tr>
+{% for s in statuses %}<tr><td>{{ s.source_id }}</td><td>{{ s.availability }}</td><td>{{ s.last_checked }}</td><td>{{ s.detail or '' }}</td></tr>{% else %}<tr><td colspan="4">No checks yet</td></tr>{% endfor %}</table>
+<h2>Notifications (system and workflow messages, not humanitarian information)</h2>
+<ul>{% for n in unread %}<li>[{{ n.category }}] {{ n.title }}</li>{% else %}<li>Nothing unread</li>{% endfor %}</ul>
+{% endblock %}

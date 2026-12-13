@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma'wa — Verified Update Map</title>
+<link rel="stylesheet" href="/v3/static/map.css">
+</head>
+<body>
+<header>
+  <h1 id="title">Verified Update Map</h1>
+  <div class="tools">
+    <button id="lang" type="button" aria-label="Language">العربية</button>
+    <button id="theme" type="button" aria-label="Theme">Dark</button>
+  </div>
+</header>
+<p id="asof" class="asof" role="status"></p>
+<p id="mode" class="note"></p>
+<section class="controls" aria-label="Filters">
+  <label><span id="l-source">Source</span><select id="source"></select></label>
+  <label><span id="l-measure">Measure</span><select id="measure"></select></label>
+  <label><span id="l-from">From</span><select id="from"></select></label>
+  <label><span id="l-to">To</span><select id="to"></select></label>
+  <button id="play" type="button">Replay</button>
+</section>
+<main>
+  <figure>
+    <svg id="map" viewBox="0 0 400 560" role="img" aria-labelledby="title"></svg>
+    <figcaption id="legend"></figcaption>
+  </figure>
+  <section>
+    <h2 id="h-table">Values by governorate</h2>
+    <table id="table"><thead><tr><th id="th-region">Governorate</th><th id="th-value">Value</th></tr></thead><tbody></tbody></table>
+    <div id="regional-box" hidden>
+      <h2 id="h-regional">Not assigned to a governorate</h2>
+      <table id="regional"><thead><tr><th id="th-rregion">Region</th><th id="th-rvalue">Value</th></tr></thead><tbody></tbody></table>
+      <p id="unmapped" class="note"></p>
+    </div>
+    <p id="attribution" class="note"></p>
+    <p id="unitnote" class="note strong"></p>
+  </section>
+</main>
+<script src="/v3/static/map.js"></script>
+</body>
+</html>

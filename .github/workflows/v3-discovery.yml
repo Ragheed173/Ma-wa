@@ -1,0 +1,32 @@
+# NOTE: GitHub runs `schedule` triggers only from the default branch (main). Until this file is merged to main,
+# start it manually (workflow_dispatch) or run `python -m maawa_v3 discover` locally.
+name: V3 daily discovery
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+permissions:
+  contents: read
+concurrency: v3-discovery
+jobs:
+  discover:
+    # Inert until the owner sets the repository variable V3_DISCOVERY_ENABLED=true (after adding the secrets below).
+    if: ${{ vars.V3_DISCOVERY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r v3/requirements.txt
+      - name: Discover (private storage only; nothing is published)
+        env:
+          MONGO_V3_URI: ${{ secrets.MONGO_V3_URI }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
+        run: |
+          PYTHONPATH=v3 python -m maawa_v3 discover
+          PYTHONPATH=v3 python -m maawa_v3 stage

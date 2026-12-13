@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<h1>Sources</h1>
+<table><tr><th>Id</th><th>Name</th><th>Wave</th><th>Adapter</th><th>License status</th><th>Publishable</th><th>Availability</th></tr>
+{% for s in sources %}<tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.wave }}</td><td>{{ s.adapter }}</td>
+<td>{{ s.license_status }}</td><td>{{ 'yes' if s.publishable else 'no' }}</td><td>{{ (status.get(s.id) or {}).get('availability', 'not checked') }}</td></tr>{% endfor %}</table>
+{% endblock %}

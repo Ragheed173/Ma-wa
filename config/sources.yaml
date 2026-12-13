@@ -1,0 +1,268 @@
+# Ma'wa V3 source registry (Phase 0 draft)
+#
+# Rules for this file:
+#  - Only facts already documented in docs/sources.md are filled in. Anything not yet checked is null.
+#  - Nothing here is publishable until license.status is "cleared" (or "cleared_aggregates_only"
+#    for aggregate outputs) AND a named person has filled reviewed_by / reviewed_on.
+#  - Wave 2/3 entries are candidates only: endpoints are intentionally null until someone verifies them.
+#
+# license.status: pending_review | cleared | cleared_aggregates_only | private_only | blocked
+# adapter:        ckan | reliefweb | file_url | page_watch | manual
+
+version: 1
+sources:
+
+  # ---------------- Wave 1: sources already used by V1 / V2 ----------------
+  - id: ocha-demolitions-via-savealmak
+    name: OCHA demolition data (copy hosted by Save Al Makhrour)
+    publisher: "OCHA oPt (copy: Save Al Makhrour)"
+    wave: 1
+    adapter: file_url
+    endpoint: https://savealmak.org/data/demolition-data.xlsx
+    cross_check: https://www.ochaopt.org/data/demolition
+    category: demolitions
+    record_identity: "date + governorate + incident description (no ID column in the file; collisions are reported, never merged)"
+    identity_fields: [event_date, governorate, description]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+    note: "Prefer the OCHA original if it can be fetched; keep this copy as the V1/V2 reference."
+
+  - id: ii-protection-in-danger
+    name: Insecurity Insight - Protection in Danger incident data (incl. camps)
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Protection in Danger Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: protection
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-health-attacks
+    name: Insecurity Insight - Attacks on Health Care incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Attacks on Health Care Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: health
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-education-in-danger
+    name: Insecurity Insight - Education in Danger incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Education in Danger Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: education
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-explosive-weapons
+    name: Insecurity Insight - Explosive Weapons incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Explosive Weapons Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: weapons
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-aid-worker-kika
+    name: Insecurity Insight - Aid Worker KIKA incident data
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Aid Worker KIKA Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: aid-workers
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-food-systems
+    name: Insecurity Insight - Conflict-related incidents affecting food systems
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Conflict-Related Incidents Affecting Food Systems Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: food
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-water-systems
+    name: Insecurity Insight - Conflict-related incidents affecting water systems
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: b36e1975-4428-4caa-9b00-e0d8793130d0
+    match: {format: [xlsx], name: 'Incidents Affecting Water Systems Incident Data'}   # one resource of the shared HDX dataset; one source per theme so each is released separately
+    allowed_hosts: [s3.us-east-1.amazonaws.com]   # HDX redirects file downloads to this storage host
+    category: water
+    record_identity: "SiND event ID"
+    identity_fields: [record_id]
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ii-thematic-food-water-health
+    name: Insecurity Insight - thematic datasets (food, water, health care)
+    publisher: Insecurity Insight
+    wave: 1
+    adapter: manual                  # no separate dataset: these themes are resources of the HDX dataset covered by ii-protection-in-danger
+    endpoint: null
+    category: [food, water, health]
+    record_identity: "SiND source ID"
+    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: idmc-idu-events
+    name: IDMC - Internal Displacement Updates (IDU) events, State of Palestine
+    publisher: IDMC
+    wave: 1
+    adapter: ckan
+    endpoint: https://data.humdata.org
+    dataset_id: a641dda7-9b19-4103-b811-76a3963d29d2
+    category: displacement
+    record_identity: "IDMC record ID"
+    identity_fields: [record_id]     # from docs/data_dictionary.md (source_id); verify against the real file in Phase 2
+    required: [event_date]
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: ocha-humanitarian-situation-updates
+    name: OCHA Humanitarian Situation Updates (West Bank)
+    publisher: OCHA oPt
+    wave: 1
+    adapter: page_watch              # reliefweb to be evaluated in Phase 0 checklist
+    endpoint: https://www.ochaopt.org/
+    link_pattern: '/content/(humanitarian-situation-report|reported-impact-snapshot)'   # situation reports only; skips menus, footer and news stories
+    category: reports
+    record_identity: "publisher + URL + publication date (+ SHA-256 of extracted text)"
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+    note: "Manual OCHA scope review is still open (README)."
+
+  - id: unosat-camp-damage
+    name: UNOSAT satellite damage assessments (camp level)
+    publisher: UNOSAT / UNITAR
+    wave: 1
+    adapter: manual                  # V2 uses a manually verified transcription (docs/part5_unosat.md)
+    endpoint: null
+    category: damage
+    record_identity: "product ID + camp"
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  - id: cod-ab-boundaries
+    name: Administrative boundaries (governorate level)
+    publisher: null                  # see scripts/fetch_governorate_boundaries.py for the source V1 uses
+    wave: 1
+    adapter: manual                  # geometry, not tabular; the map uses v3/maawa_v3/web/public/west-bank.json (copied from V1)
+    endpoint: null
+    category: boundaries
+    record_identity: "governorate code"
+    license:
+      status: cleared
+      terms: "Owner attests (2026-12-12) that permission was obtained from the publisher; documentation is kept by the owner, not in this repo. Attribution to the publisher is shown on every output."
+      reviewed_by: ragheed
+      reviewed_on: "2026-12-12"
+    publishable: true
+
+  # ---------------- Wave 2 candidates (access + license NOT verified) ----------------
+  - { id: unrwa-situation-reports, name: "UNRWA situation reports (West Bank camps)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
+  - { id: who-opt-health-attacks,  name: "WHO oPt - attacks on health care",          wave: 2, adapter: manual,    endpoint: null, category: health,  license: { status: pending_review }, publishable: false }
+  - { id: oPt-clusters,            name: "Protection / Shelter / WASH clusters (oPt)", wave: 2, adapter: reliefweb, endpoint: null, category: reports, license: { status: pending_review }, publishable: false }
+  - { id: wfp-fao-food-security,   name: "WFP / FAO food security indicators",         wave: 2, adapter: ckan,      endpoint: null, category: food,    license: { status: pending_review }, publishable: false }
+  - { id: pcbs-population,         name: "PCBS population by locality",                wave: 2, adapter: manual,    endpoint: null, category: population, license: { status: pending_review }, publishable: false }
+
+  # ---------------- Wave 3 candidates (manual / restricted) ----------------
+  - { id: btselem,        name: "B'Tselem statistics",                 wave: 3, adapter: page_watch, endpoint: null, category: demolitions, license: { status: pending_review }, publishable: false }
+  - { id: peace-now,      name: "Peace Now",                           wave: 3, adapter: page_watch, endpoint: null, category: reports,     license: { status: pending_review }, publishable: false }
+  - { id: hr-ngo-reports, name: "Al-Haq / Al Mezan / PCHR reports",    wave: 3, adapter: reliefweb,  endpoint: null, category: reports,     license: { status: pending_review }, publishable: false }
+  - { id: acled,          name: "ACLED (registration required)",       wave: 3, adapter: manual,     endpoint: null, category: events,      license: { status: pending_review, terms: "Redistribution restricted; expect private_only or aggregates only" }, publishable: false }

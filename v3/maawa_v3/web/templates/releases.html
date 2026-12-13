@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h1>Releases</h1>
+<p>Current: {{ view.release_id if view else 'none' }}</p>
+<table><tr><th>Release</th><th>State</th><th>Created</th><th>Sources</th></tr>
+{% for r in rels %}<tr><td><a href="{{ url_for('release_page', release_id=r.release_id) }}">{{ r.release_id }}</a></td><td>{{ r.state }}</td><td>{{ r.created_at }}</td>
+<td>{{ r.inputs|map(attribute='source_id')|join(', ') }}</td></tr>{% else %}<tr><td colspan="4">No releases</td></tr>{% endfor %}</table>
+{% if session.role == 'admin' %}
+<h2>Roll back to the previous release</h2>
+<form method="post" action="{{ url_for('rollback_route') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>Reason <input name="reason" required></label><button>Roll back</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma'wa V3 admin</title><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}"></head>
+<body>
+{% if session.user %}
+<nav><strong>Ma'wa V3</strong>
+<a href="{{ url_for('dashboard') }}">Overview</a><a href="{{ url_for('sources_page') }}">Sources</a>
+<a href="{{ url_for('inbox') }}">Inbox</a><a href="{{ url_for('releases') }}">Releases</a>
+<a href="{{ url_for('activity') }}">Activity</a>
+<span class="who">{{ session.user }} ({{ session.role }})
+<form method="post" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Sign out</button></form></span></nav>
+{% endif %}
+<main>
+{% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main></body></html>

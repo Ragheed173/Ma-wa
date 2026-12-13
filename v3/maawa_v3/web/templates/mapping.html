@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}
+<h1>Map columns: {{ snap.source_id }}</h1>
+<p>Suggestions are deterministic name matches only. Nothing is applied until you confirm. Unmapped columns are ignored.
+Identity fields required by this source: {{ (source.get('identity_fields') or [])|join(', ') or 'none configured' }}.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<table><tr><th>Column</th><th>Type</th><th>Samples</th><th>Maps to</th></tr>
+{% for c in schema.profile.columns %}{% set sug = schema.suggestions.get(c.name) %}
+<tr><td>{{ c.name }}</td><td>{{ c.type }}</td><td>{{ c.samples|join(' | ') }}</td>
+<td><select name="col__{{ c.name }}"><option value="">ignore</option>
+{% for t in CANONICAL %}<option value="{{ t }}" {{ 'selected' if sug and sug.target == t }}>{{ t }}</option>{% endfor %}
+<option value="measure:{{ c.normalized }}" {{ 'selected' if sug and sug.target.startswith('measure:') }}>measure:{{ c.normalized }}</option></select>
+{% if sug %}<small>{{ sug.confidence }}: {{ sug.reason }}</small>{% endif %}</td></tr>{% endfor %}</table>
+<button>Confirm mapping and validate</button></form>
+{% endblock %}
