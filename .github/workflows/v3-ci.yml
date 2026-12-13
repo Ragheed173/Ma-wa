@@ -15,11 +15,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
-      - run: pip install -r requirements.txt -r v3/requirements.txt pip-audit
+      # V1/V2 pin python-dateutil==4.0.0 while boto3/botocore need <3, so the two sets cannot share one environment
+      # (pip backtracks "forever"). V3 and V2 therefore get separate environments.
+      - run: pip install -r v3/requirements.txt pip-audit
       - name: V3 unit tests
-        run: PYTHONPATH=v3:v3/tests python -m unittest discover -s v3/tests -v
-      - name: V2 Python tests still pass
-        run: python -m unittest discover -s tests -p "test_part5*.py"
+        run: PYTHONPATH=v3:v3/tests python -m unittest discover -s v3/tests
+      - name: V2 Python tests still pass (own environment)
+        run: |
+          python -m venv .v2venv
+          .v2venv/bin/pip install -r requirements.txt
+          .v2venv/bin/python -m unittest discover -s tests -p "test_part5*.py"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Browser tests for the public map (synthetic data)
