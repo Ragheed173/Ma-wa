@@ -9,7 +9,8 @@ import { getAnalytics, formatCount, type Count, type MonthRange, type Overview, 
 const legacySections = [ ['overview','Overview'], ['governorates','Governorates'], ['camps','Camp protection'], ['demolition-timeline','Demolition timeline'], ['protection-timeline','Protection timeline'], ['context','Source coverage'], ['minhash','MinHash LSH'], ['cms','Count-Min Sketch'], ['hll','HyperLogLog'], ['methodology','Methodology'], ['pipeline','Pipeline architecture'], ['sources','Data sources'] ] as const;
 
 // V2 data are a private local research snapshot. Production builds retain V1 only.
-const v2Enabled = import.meta.env.DEV;
+const publicV2 = import.meta.env.VITE_MAAWA_PUBLIC_V2 === 'true';
+const v2Enabled = import.meta.env.DEV || publicV2;
 const v2Sections = [['v2-overview','Expansion overview'],['v2-thematic','Thematic analysis'],['v2-damage','Satellite damage'],['v2-reports','OCHA publications'],['v2-algorithms','V1 / V2 comparison']] as const;
 const sections = [...legacySections, ...(v2Enabled ? v2Sections : [])];
 const navigation = [
@@ -114,7 +115,7 @@ function Workspace() {
       </aside>
       <main id="workspace" tabIndex={-1}>
         <div className="topbar"><span>{t('Research workspace')} / {t(page.category)} / {t(sections.find(([id])=>id===active)?.[1]??'')}</span><div className="workspace-actions"><button type="button" className="secondary theme-toggle" aria-label={t(dark?'Switch to light mode':'Switch to dark mode')} onClick={()=>setDark(v=>!v)}>{t(dark?'Light mode':'Dark mode')}</button><button type="button" className="secondary language-toggle" onClick={()=>setLang(lang==='en'?'ar':'en')} aria-label={lang==='en'?'Switch to Arabic':'Switch to English'}>{lang==='en'?'العربية':'English'}</button><button className="secondary" onClick={refresh} disabled={fetching}>{t(fetching?'Refreshing…':'Refresh data')}</button></div></div>
-        <header className="hero"><div><span className="eyebrow">{t("WEST BANK · HISTORICAL DATA")}</span><h1>{t(page.title)}</h1><p>{t(page.description)}</p></div><span className="snapshot"><i/> {t(isV2?"Private research snapshot":"Historical snapshot")}</span></header>
+        <header className="hero"><div><span className="eyebrow">{t("WEST BANK · HISTORICAL DATA")}</span><h1>{t(page.title)}</h1><p>{t(page.description)}</p></div><span className="snapshot"><i/> {t(isV2?(publicV2?"Public aggregate snapshot":"Private research snapshot"):"Historical snapshot")}</span></header>
         {v2Enabled&&active==='overview'&&<a className="atlas-bridge" href="#v2-overview"><span className="atlas-bridge-index">02 / V2</span><span><strong>{t('Explore the expanded research atlas')}</strong><small>{t('Thematic evidence, satellite assessments and algorithm comparisons.')}</small></span><span className="atlas-bridge-arrow" aria-hidden="true">↗</span></a>}
         {showMonthFilter&&<form className="filter" onSubmit={apply}><label>{t("From month")}<input type="month" value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{t("To month")}<input type="month" value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label><button type="submit" className="primary">{t("Apply filters")}</button><button type="button" className="secondary" onClick={reset}>{t("Reset")}</button><span className="range-label">{range.from||range.to?`${range.from||t('Earliest')} — ${range.to||t('Latest')}`:t('All available months')}</span>{filterError&&<p className="filter-error" role="alert">{t(filterError)}</p>}</form>}
         {summaryPage&&<>
